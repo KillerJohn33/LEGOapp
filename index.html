@@ -568,7 +568,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
   @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
 </style>
-<link rel="stylesheet" href="interface.css?v=43">
+<link rel="stylesheet" href="interface.css?v=44">
 <link rel="stylesheet" href="collector.css?v=1">
 </head>
 <body>
@@ -745,7 +745,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
         <span><b>Scanner le code-barres</b><small>Vise la boîte : le set s'ajoute avec ses figurines</small></span>
       </button>
       <form class="search-row" id="add-search-form">
-        <input type="text" id="add-search-input" placeholder="Numéro, nom ou code-barres du set...">
+        <input type="text" id="add-search-input" placeholder="Numéro ou nom du set...">
         <button type="submit" class="btn btn-secondary" id="add-search-btn">Rechercher</button>
       </form>
       <p class="error-text" id="add-search-error" hidden></p>
@@ -1243,6 +1243,18 @@ const getSetByExactNumber = (setNum) => {
   const normalized = setNum.includes("-") ? setNum : `${setNum}-1`;
   return rbFetch(`/sets/${encodeURIComponent(normalized)}/`);
 };
+
+/* Fonctions mises de côté tant qu'elles ne sont pas fiables (quota Brickset dépassé, BrickLink en pause).
+   Le code reste en place : passer une valeur à true pour la réactiver. */
+const FEATURES = {
+  scan: false,          // scan du code-barres (Brickset / UPCitemdb)
+  manuals: false,       // notices de montage (Brickset)
+  legoReleases: false,  // nouveautés et sorties annoncées (Brickset) ; repli sur Rebrickable
+  legoPrices: false,    // prix publics LEGO et dates de retrait (Brickset)
+  valueHistory: false,  // courbe d'évolution de la valeur
+  bricklink: false,     // liens BrickLink
+};
+const brickLinkLink = (url, label, cls = "") => (FEATURES.bricklink ? `<a${cls ? ` class="${cls}"` : ""} href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>` : "");
 
 function brickLinkUrl(setNum) {
   return `https://www.bricklink.com/v2/catalog/catalogitem.page?S=${encodeURIComponent(setNum)}#T=P`;
@@ -1854,9 +1866,9 @@ async function loadDashboard() {
   });
   // Chargées après l'affichage du tableau de bord pour ne pas le ralentir.
   loadDashboardReleases(ownedSetNums, myThemes);
-  loadDashboardRetiring();
+  if (FEATURES.legoPrices) loadDashboardRetiring();
   window.Gallery?.renderStrip();
-  recordValueSnapshot(totalSets, totalPieces, totalPaid, totalValue);
+  if (FEATURES.valueHistory) recordValueSnapshot(totalSets, totalPieces, totalPaid, totalValue);
 }
 
 /* Accueil : les sets de la liste de souhaits qui quittent bientôt les rayons LEGO. */
@@ -1946,6 +1958,7 @@ async function loadDashboardReleases(ownedSetNums, myThemes) {
   let cached = null;
   try { cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch (_) {}
   if (cached?.month !== thisMonth) cached = null;
+  if (!FEATURES.legoReleases) { await paintDashboardReleases(box, null, new Set(), ownedSetNums, myThemes); return; }
   const apiPromise = fetch("/api/lego-releases").then((r) => (r.ok ? r.json() : null)).catch(() => null);
   let wished = new Set();
   try { wished = new Set(((await sb.from("wishlist").select("set_num")).data || []).map((w) => w.set_num)); } catch (_) {}
@@ -2010,8 +2023,8 @@ async function paintDashboardReleases(box, data, wished, ownedSetNums, myThemes)
         } });
         actions.push(
           { label: "Voir la fiche sur Brickset", icon: "link", onClick: () => window.open(s.url, "_blank", "noopener") },
-          { label: "Comparer les prix sur BrickLink", icon: "tag", onClick: () => window.open(brickLinkUrl(s.number), "_blank", "noopener") },
         );
+        if (FEATURES.bricklink) actions.push({ label: "Comparer les prix sur BrickLink", icon: "tag", onClick: () => window.open(brickLinkUrl(s.number), "_blank", "noopener") });
         const bits = [String(s.number).replace(/-1$/, ""), s.theme, s.priceEUR != null ? priceFmt.format(s.priceEUR) : null].filter(Boolean);
         openActionSheet({ title: s.name, subtitle: bits.join(" · "), image: s.image, actions });
       });
@@ -2367,7 +2380,7 @@ function setCardHtml(item) {
             <span>Retirer</span>
           </button>
         </div>
-        <a class="bricklink-link" href="${brickLinkUrl(item.set_num)}" target="_blank" rel="noopener noreferrer">Voir le prix sur BrickLink ↗</a>
+        ${brickLinkLink(brickLinkUrl(item.set_num), "Voir le prix sur BrickLink ↗", "bricklink-link")}
       </div>
       <div class="edit-mode" hidden>
         <div class="edit-form">
@@ -2856,9 +2869,9 @@ async function openSetDetail(item) {
           ${kv("Acheté le", item.purchase_date ? new Date(`${item.purchase_date}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "")}
           ${item.notes ? `<p class="sheet-notes">${escapeHtml(item.notes)}</p>` : ""}
           <div class="sheet-photos" id="set-sheet-photos" data-id="${escapeHtml(item.id)}"></div>
-          <div class="sheet-manuals" id="set-sheet-manuals" data-set="${escapeHtml(item.set_num)}"></div>
+          ${FEATURES.manuals ? `<div class="sheet-manuals" id="set-sheet-manuals" data-set="${escapeHtml(item.set_num)}"></div>` : ""}
           <div class="sheet-links">
-            <a href="${brickLinkUrl(item.set_num)}" target="_blank" rel="noopener noreferrer">Prix sur BrickLink ↗</a>
+            ${brickLinkLink(brickLinkUrl(item.set_num), "Prix sur BrickLink ↗")}
             <a href="https://rebrickable.com/sets/${encodeURIComponent(item.set_num)}/" target="_blank" rel="noopener noreferrer">Rebrickable ↗</a>
           </div>
         </section>
@@ -2948,7 +2961,7 @@ async function openSetDetail(item) {
     openSetDetail(allSets.find((s) => s.id === item.id) || { ...item, ...patch });
   });
 
-  loadSetManuals(item.set_num);
+  if (FEATURES.manuals) loadSetManuals(item.set_num);
   window.Gallery?.fillSetPhotos(item.id);
   const figsEl = document.getElementById("set-modal-figs");
   const { data: figs, error } = await sb.from("minifigs").select("*").eq("owned_set_id", item.id);
@@ -3124,13 +3137,13 @@ const statsCharts = (() => {
     const yearAgo = valueData[prevIdx]?.value || 0;
     const kEur = (t) => (t >= 1000 ? `${(t / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} k` : Math.round(t));
     evo.innerHTML = `
-      <div class="chart-block chart-value">
+      ${FEATURES.valueHistory ? `<div class="chart-block chart-value">
         <h3 class="chart-h">Valeur de ta collection</h3>
         <p class="chart-sub"><b>${eur(lastV)}</b> aujourd'hui pour ${eur(lastP)} payés${lastP ? ` · <b>${lastV >= lastP ? "+" : "−"}${Math.abs(Math.round((lastV - lastP) / lastP * 100))} %</b>` : ""}${valueData.length > 12 && yearAgo ? ` · ${lastV >= yearAgo ? "+" : "−"}${eur(Math.abs(lastV - yearAgo))} en un an` : ""}</p>
         <div class="chart" id="ch-value"></div>
         <p class="chart-legend"><span class="lg-value">Valeur estimée</span><span class="lg-paid">Payé</span></p>
         ${table(["Mois", "Valeur", "Payé"], valueData.map((v, i) => [v.label, eur(v.value), eur(paidLine[i])]).reverse())}
-      </div>
+      </div>` : ""}
       <div class="chart-block">
         <h3 class="chart-h">Ta collection au fil des ans</h3>
         <p class="chart-sub">Nombre total de sets à la fin de chaque année.</p>
@@ -3149,7 +3162,7 @@ const statsCharts = (() => {
         <div class="chart" id="ch-months"></div>
         ${table(["Mois", "Sets"], monthData.map((m, i) => [`${MONTHS_SHORT[i]} ${monthYear}`, m.value]))}
       </div>`;
-    area(document.getElementById("ch-value"), valueData, { label: "Valeur estimée de la collection, mois par mois", axis: kEur, second: paidLine });
+    if (FEATURES.valueHistory) area(document.getElementById("ch-value"), valueData, { label: "Valeur estimée de la collection, mois par mois", axis: kEur, second: paidLine });
     area(document.getElementById("ch-cumul"), cumData, { label: "Nombre total de sets à la fin de chaque année" });
     bars(document.getElementById("ch-years"), yearData, { label: "Nombre de sets achetés par année" });
     bars(document.getElementById("ch-months"), monthData, { label: `Nombre de sets achetés chaque mois en ${monthYear}` });
@@ -3319,7 +3332,7 @@ async function loadStats() {
       <span>${purchase != null ? eur(purchase) : "—"}</span>
       <span>${s.current_value != null ? eur(s.current_value) : "—"}</span>
       <span class="${deltaClass}">${deltaLabel}</span>
-      <a class="bricklink-link" href="${brickLinkUrl(s.set_num)}" target="_blank" rel="noopener noreferrer">BrickLink ↗</a>
+      ${brickLinkLink(brickLinkUrl(s.set_num), "BrickLink ↗", "bricklink-link")}
     </div>`;
   }).join("");
 
@@ -3692,13 +3705,14 @@ function openScanner() {
     }
   }).catch(() => { hint.textContent = "Lecteur de code-barres indisponible hors connexion."; });
 }
-document.getElementById("add-scan-btn").addEventListener("click", openScanner);
+if (FEATURES.scan) document.getElementById("add-scan-btn").addEventListener("click", openScanner);
+else document.getElementById("add-scan-btn").hidden = true;
 
 document.getElementById("add-search-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const q = document.getElementById("add-search-input").value.trim();
   if (q.length < 2) return;
-  if (/^\d{12,13}$/.test(q)) { addFromBarcode(q); return; }
+  if (FEATURES.scan && /^\d{12,13}$/.test(q)) { addFromBarcode(q); return; }
   const errorEl = document.getElementById("add-search-error");
   const btn = document.getElementById("add-search-btn");
   errorEl.hidden = true;
@@ -3756,7 +3770,7 @@ function renderAddDetail(loading) {
         <div>
           <h3 style="font-size:18px;">${escapeHtml(set.name)}</h3>
           <p class="muted">${escapeHtml(set.set_num)} · ${set.year || "—"} · ${set.num_parts ?? "?"} pièces</p>
-          <a class="bricklink-link" href="${brickLinkUrl(set.set_num)}" target="_blank" rel="noopener noreferrer">Voir le prix sur BrickLink ↗</a>
+          ${brickLinkLink(brickLinkUrl(set.set_num), "Voir le prix sur BrickLink ↗", "bricklink-link")}
         </div>
       </div>
       ${loading ? `<p class="muted">Chargement des minifigs...</p>` : addSetMinifigs.length > 0 ? `<p class="muted">${addSetMinifigs.length} minifig(s) trouvée(s) dans ce set.</p>` : ""}
@@ -3999,7 +4013,7 @@ function openMinifigDetail(item) {
         </button>` : ""}
         <div class="sheet-links">
           ${item.fig_num ? `<a href="https://rebrickable.com/minifigs/${encodeURIComponent(item.fig_num)}/" target="_blank" rel="noopener noreferrer">Rebrickable ↗</a>` : ""}
-          <a href="https://www.bricklink.com/v2/search.page?q=${encodeURIComponent(main)}" target="_blank" rel="noopener noreferrer">BrickLink ↗</a>
+          ${brickLinkLink(`https://www.bricklink.com/v2/search.page?q=${encodeURIComponent(main)}`, "BrickLink ↗")}
         </div>
         <button type="button" class="sheet-danger" id="minifig-modal-delete-btn">Retirer de mes figurines</button>
       </div>
@@ -4192,6 +4206,7 @@ async function loadWishlist() {
    celui que tu fixes toi-même ; un souhait sans prix estimé reçoit le prix LEGO comme estimation. */
 let wishlistRetail = {};
 async function loadWishlistRetailPrices() {
+  if (!FEATURES.legoPrices) return;
   const nums = [...new Set(allWishlist.map((w) => w.set_num).filter(Boolean))].filter((n) => !(n in wishlistRetail));
   if (!nums.length) return;
   try {
@@ -4289,9 +4304,10 @@ function openWishlistDetail(item) {
       </header>
 
       <div class="pill-stats wish-pill">
-        <div class="c-red"><b>${r?.price != null ? eur(r.price) : "—"}</b><small>prix LEGO</small></div>
+        ${(() => { const p = r?.price ?? item.estimated_price; return `
+        <div class="c-red"><b>${p != null ? eur(p) : "—"}</b><small>${r?.price != null ? "prix LEGO" : "prix estimé"}</small></div>
         <div class="c-blue"><b>${item.num_parts ? Number(item.num_parts).toLocaleString("fr-FR") : "—"}</b><small>pièces</small></div>
-        <div class="c-green"><b>${r?.price != null && item.num_parts ? `${(r.price / item.num_parts * 100).toFixed(1).replace(".", ",")} c` : "—"}</b><small>par pièce</small></div>
+        <div class="c-green"><b>${p != null && item.num_parts ? `${(p / item.num_parts * 100).toFixed(1).replace(".", ",")} c` : "—"}</b><small>par pièce</small></div>`; })()}
       </div>
 
       <div class="sheet-body">
@@ -4304,13 +4320,13 @@ function openWishlistDetail(item) {
         <h3 class="wish-h">Mon objectif</h3>
         <div id="wishlist-modal-plan"></div>
 
-        <h3 class="wish-h">Prix et disponibilité</h3>
-        ${kv("Prix de vente LEGO", r?.price != null ? eur(r.price) : "Inconnu")}
+        <h3 class="wish-h">${FEATURES.legoPrices ? "Prix et disponibilité" : "Prix"}</h3>
+        ${FEATURES.legoPrices ? kv("Prix de vente LEGO", r?.price != null ? eur(r.price) : "Inconnu") : ""}
         ${item.estimated_price != null && item.estimated_price !== r?.price ? kv("Prix estimé", eur(item.estimated_price)) : ""}
         ${r?.date ? kv(released ? "Sorti en" : "Sortie prévue", month(r.date)) : ""}
         ${r?.exitDate ? kv(r.exitDate > today ? "Retrait prévu" : "Retiré en", month(r.exitDate)) : ""}
         <div class="sheet-links">
-          <a href="${brickLinkUrl(item.set_num)}" target="_blank" rel="noopener noreferrer">Prix sur BrickLink ↗</a>
+          ${brickLinkLink(brickLinkUrl(item.set_num), "Prix sur BrickLink ↗")}
           <a href="https://brickset.com/sets/${encodeURIComponent(item.set_num)}" target="_blank" rel="noopener noreferrer">Brickset ↗</a>
         </div>
 

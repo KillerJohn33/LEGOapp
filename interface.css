@@ -1478,3 +1478,4 @@ html:not([data-theme="dark"]) #collection-content .cards-grid .state-chip.built{
 .nav .nav-add,html[data-theme="dark"] .nav .nav-add{background:var(--bg)!important;color:var(--app-ink)!important}
 .sidebar .global-search-trigger{background:var(--bg);color:var(--muted)}
 .sidebar .global-search-trigger:hover{background:var(--surface-strong)}
+.scan-cta[hidden]{display:none!important}
