@@ -19,7 +19,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="collector-model.js?v=1"></script>
 <script>
-try { const t = localStorage.getItem("briquotheque-theme") || "dark"; const eff = t === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : t; document.documentElement.setAttribute("data-theme", eff); document.querySelector('meta[name="theme-color"]').setAttribute("content", "#FFD000"); } catch (_) {}
+try { const t = localStorage.getItem("briquotheque-theme") || "dark"; const eff = t === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : t; document.documentElement.setAttribute("data-theme", eff); document.querySelector('meta[name="theme-color"]').setAttribute("content", "#FFD000"); document.documentElement.style.backgroundColor = "#FFD000"; } catch (_) {}
 </script>
 <script>
 /* Comportement d'app native : iOS ignore user-scalable=no, on bloque donc le pincement ici. */
@@ -567,7 +567,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
   @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
 </style>
-<link rel="stylesheet" href="interface.css?v=26">
+<link rel="stylesheet" href="interface.css?v=27">
 <link rel="stylesheet" href="collector.css?v=1">
 </head>
 <body>
@@ -1881,17 +1881,29 @@ function releaseCardHtml(s, ctx, index) {
 async function loadDashboardReleases(ownedSetNums, myThemes) {
   const box = document.getElementById("dashboard-releases");
   if (!box) return;
-  let data = null;
+  // Affichage immédiat depuis la dernière liste gardée sur l'appareil, puis mise à jour en arrière-plan.
+  const CACHE_KEY = "briquotheque-releases";
+  const thisMonth = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date()).slice(0, 7);
+  let cached = null;
+  try { cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch (_) {}
+  if (cached?.month !== thisMonth) cached = null;
+  const apiPromise = fetch("/api/lego-releases").then((r) => (r.ok ? r.json() : null)).catch(() => null);
   let wished = new Set();
-  try {
-    const [res, wishRes] = await Promise.all([
-      fetch("/api/lego-releases"),
-      sb.from("wishlist").select("set_num"),
-    ]);
-    if (res.ok) data = await res.json();
-    wished = new Set((wishRes.data || []).map((w) => w.set_num));
-  } catch (_) {}
+  try { wished = new Set(((await sb.from("wishlist").select("set_num")).data || []).map((w) => w.set_num)); } catch (_) {}
+  if (cached) {
+    if (!document.body.contains(box)) return;
+    await paintDashboardReleases(box, cached, wished, ownedSetNums, myThemes);
+  }
+  const fresh = await apiPromise;
+  if (fresh && Array.isArray(fresh.thisMonth)) {
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(fresh)); } catch (_) {}
+  }
   if (!document.body.contains(box)) return; // l'utilisateur a changé de page entre-temps
+  if (cached && (!fresh || fresh.updatedAt === cached.updatedAt)) return;
+  await paintDashboardReleases(box, fresh, wished, ownedSetNums, myThemes);
+}
+
+async function paintDashboardReleases(box, data, wished, ownedSetNums, myThemes) {
 
   if (data && Array.isArray(data.thisMonth)) renderDashboardSoon(data, wished, myThemes);
   if (data && Array.isArray(data.thisMonth)) {
@@ -2522,6 +2534,8 @@ function appStatusColor() {
 }
 function setStatusBarColor(color) {
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", color));
+  // iOS récent colore la barre de statut d'après le fond de la page : on le règle aussi.
+  document.documentElement.style.backgroundColor = color;
 }
 function applySheetTint(sheet, rgb) {
   const [r, g, b] = rgb.split(",").map(Number);

@@ -87,10 +87,16 @@ async function buildReleases(key) {
   const today = parisToday();
   const year = Number(today.slice(0, 4));
   const month = today.slice(0, 7);
-  const raw = [...await setsForYear(key, year), ...await setsForYear(key, year + 1)];
+  const [cur, next] = await Promise.all([setsForYear(key, year), setsForYear(key, year + 1)]);
+  const raw = [...cur, ...next];
   const seen = new Set();
   const sets = raw.map(normalize).filter((s) => s._keep && !seen.has(s.number) && seen.add(s.number));
-  sets.forEach((s) => delete s._keep);
+  sets.forEach((s) => {
+    delete s._keep;
+    // Un set de l'année prochaine daté de cette année (mise en ligne anticipée sur une boutique
+    // étrangère ou accès Insiders) sort en France au 1er janvier : on le range dans « À venir ».
+    if (s.year && s.date && Number(s.date.slice(0, 4)) < s.year) s.date = `${s.year}-01-01`;
+  });
 
   const byDateThenSize = (a, b) => (a.date || '9999').localeCompare(b.date || '9999') || (b.pieces || 0) - (a.pieces || 0);
   const thisMonth = sets.filter((s) => s.date && s.date.slice(0, 7) === month).sort(byDateThenSize);

@@ -849,17 +849,6 @@ html[data-theme="light"]{--bg:#FFF8E1}
 .g-soon-text span:last-child{font-size:12px;font-weight:600}
 .g-soon>svg{width:20px;height:20px;flex:none}
 
-/* Sorties du mois : petites boîtes à bandeau noir */
-.dashboard-releases .release-card{border:0;border-radius:16px;padding:0;overflow:hidden;background:#1c1b19;color:#fff;gap:0;box-shadow:0 10px 20px -14px rgba(0,0,0,.6)}
-.dashboard-releases .release-card .release-img{border-radius:0}
-.dashboard-releases .release-card .release-tags,.dashboard-releases .release-card h4,.dashboard-releases .release-card .meta-row,.dashboard-releases .release-card .release-foot{padding-left:10px;padding-right:10px}
-.dashboard-releases .release-card .release-tags{padding-top:8px}
-.dashboard-releases .release-card h4{margin-top:6px;color:#fff}
-.dashboard-releases .release-card .meta-row{color:rgba(255,255,255,.65)}
-.dashboard-releases .release-card .release-foot{padding-bottom:10px;color:rgba(255,255,255,.65)}
-.dashboard-releases .release-card .release-foot strong{color:var(--yellow)}
-.dashboard-releases .release-card.is-pressing,.dashboard-releases .release-card:hover{border:0;outline:3px solid var(--yellow);outline-offset:-3px}
-
 /* Collection : bandeau rouge et grille de boîtes */
 .g-band{display:flex;flex-direction:column;gap:12px;padding:20px 22px 16px}
 .g-band .page-header{padding:0;border:0}
@@ -939,3 +928,5 @@ html .g-band .view-switcher button.active{background:#fff;color:var(--ink)}
   .g-band .page-header .mobile-filter-toggle{background:rgba(28,27,25,.1);color:var(--ink)}
   .g-band .page-header .mobile-filter-toggle[aria-expanded="true"]{background:var(--ink);color:#fff}
 }
+
+body{min-height:100vh;min-height:100dvh}
