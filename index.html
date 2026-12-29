@@ -567,7 +567,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
   @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
 </style>
-<link rel="stylesheet" href="interface.css?v=30">
+<link rel="stylesheet" href="interface.css?v=32">
 <link rel="stylesheet" href="collector.css?v=1">
 </head>
 <body>
@@ -1264,9 +1264,11 @@ function escapeHtml(str) {
 }
 function eur(n) {
   if (n === null || n === undefined || n === "") return null;
-  const symbols = { EUR: "€", USD: "$", GBP: "£" };
-  const symbol = symbols[appSettings.currency] || "€";
-  return Number(n).toFixed(2) + " " + symbol;
+  const cur = ["EUR", "USD", "GBP"].includes(appSettings.currency) ? appSettings.currency : "EUR";
+  // Format français (7 436,00 €), formateur mémorisé : appelé des centaines de fois par écran.
+  eur.fmt ||= {};
+  eur.fmt[cur] ||= new Intl.NumberFormat("fr-FR", { style: "currency", currency: cur });
+  return eur.fmt[cur].format(Number(n));
 }
 
 /* Notification avec action "Annuler". onAction se déclenche si on clique sur le
@@ -2262,7 +2264,7 @@ function setCardHtml(item) {
     <div class="card-img">
       <input type="checkbox" class="card-select" data-id="${item.id}" ${selectedSetIds.has(item.id) ? "checked" : ""} title="Sélectionner">
       ${item.build_status === "boite" ? `<span class="boxed-badge">📦 En boîte</span>` : ""}
-      ${item.img_url ? `<img src="${escapeHtml(item.img_url)}" alt="${escapeHtml(item.name)}">` : `<span class="muted" style="font-size:13px;">Pas d'image</span>`}
+      ${item.img_url ? `<img loading="lazy" decoding="async" src="${escapeHtml(item.img_url)}" alt="${escapeHtml(item.name)}">` : `<span class="muted" style="font-size:13px;">Pas d'image</span>`}
     </div>
     <div class="card-body">
       <div class="card-body-top">
@@ -2496,11 +2498,64 @@ document.getElementById("bulk-mark-used").addEventListener("click", () => bulkSe
 /* Fiche détaillée d'un set (fenêtre modale) */
 function closeSetModal() {
   const overlay = document.getElementById("set-modal-overlay");
-  overlay.hidden = true;
-  overlay.classList.remove("is-sheet");
+  const panel = document.getElementById("set-modal-panel");
   setStatusBarColor(appStatusColor());
-  document.getElementById("set-modal-panel").innerHTML = "";
+  const finish = () => {
+    overlay.hidden = true;
+    overlay.classList.remove("is-sheet", "is-closing");
+    panel.style.transform = "";
+    panel.innerHTML = "";
+  };
+  if (overlay.hidden || !overlay.classList.contains("is-sheet") || matchMedia("(prefers-reduced-motion: reduce)").matches) { finish(); return; }
+  overlay.classList.add("is-closing");
+  panel.addEventListener("animationend", finish, { once: true });
+  setTimeout(finish, 320); // filet de sécurité si l'animation ne se déclenche pas
 }
+
+/* Fiche d'un set : geste de balayage vers la droite pour revenir en arrière (téléphone).
+   Branché une fois la page entièrement lue (la fiche est déclarée plus bas dans le HTML). */
+const bindSheetSwipe = () => {
+  const overlay = document.getElementById("set-modal-overlay");
+  const panel = document.getElementById("set-modal-panel");
+  if (!overlay || !panel) return;
+  let x0 = 0, y0 = 0, dx = 0, t0 = 0, mode = null;
+  panel.addEventListener("touchstart", (e) => {
+    if (!overlay.classList.contains("is-sheet") || e.touches.length !== 1) { mode = "off"; return; }
+    if (e.target.closest("input, textarea, select, .modal-fig-grid, .mine-photos, [data-no-swipe]")) { mode = "off"; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; t0 = Date.now(); mode = null;
+  }, { passive: true });
+  panel.addEventListener("touchmove", (e) => {
+    if (mode === "off") return;
+    const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+    if (mode === null) {
+      if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+      mode = mx > 0 && Math.abs(mx) > Math.abs(my) * 1.3 ? "swipe" : "off";
+      if (mode === "swipe") panel.classList.add("is-dragging");
+    }
+    if (mode !== "swipe") return;
+    dx = Math.max(0, mx);
+    panel.style.transform = `translate3d(${dx}px,0,0)`;
+    e.preventDefault();
+  }, { passive: false });
+  const end = () => {
+    if (mode !== "swipe") { mode = null; return; }
+    mode = null;
+    panel.classList.remove("is-dragging");
+    const fast = dx / Math.max(1, Date.now() - t0) > 0.5;
+    if (dx > panel.offsetWidth * 0.3 || (fast && dx > 40)) {
+      panel.style.transform = "";
+      panel.style.setProperty("--from-x", `${dx}px`);
+      closeSetModal();
+    } else {
+      panel.style.transition = "transform .2s ease";
+      panel.style.transform = "";
+      setTimeout(() => { panel.style.transition = ""; }, 220);
+    }
+  };
+  panel.addEventListener("touchend", end);
+  panel.addEventListener("touchcancel", end);
+};
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindSheetSwipe); else bindSheetSwipe();
 document.addEventListener("click", (e) => {
   if (e.target && e.target.id === "set-modal-overlay") closeSetModal();
 });
@@ -2525,7 +2580,11 @@ const APP_THEME_COLOR = "#FFD000";
 function appStatusColor() { return "#FFD000"; }
 // Règle de toujours : barre de statut iOS opaque (status-bar-style "default") teintée par un
 // theme-color jaune #FFD000 fixe. iOS ne suit pas les changements faits par le script (barre grise).
-function setStatusBarColor() {}
+function setStatusBarColor(color) {
+  // La bande fixe tout en haut (voir .ios-status-tint) donne sa couleur à la barre de statut d'iOS.
+  const strip = document.querySelector(".ios-status-tint");
+  if (strip) strip.style.background = color || "#FFD000";
+}
 function applySheetTint(sheet, rgb) {
   const [r, g, b] = rgb.split(",").map(Number);
   sheet.style.setProperty("--tint", rgb);
@@ -2595,6 +2654,9 @@ function sampleSheetTint(sheet, url) {
 async function openSetDetail(item) {
   const setModalOverlay = document.getElementById("set-modal-overlay");
   const setModalPanel = document.getElementById("set-modal-panel");
+  setModalOverlay.classList.remove("is-closing");
+  setModalPanel.style.transform = "";
+  setModalPanel.style.removeProperty("--from-x");
   setModalOverlay.hidden = false;
   setModalOverlay.classList.add("is-sheet");
   const boxed = item.build_status === "boite";
@@ -2756,13 +2818,17 @@ async function openSetDetail(item) {
   } else {
     figsEl.innerHTML = `<div class="modal-fig-grid">${figs.map((f) => `
       <div class="mfig">
-        <img src="${escapeHtml(f.img_url || "")}" alt="">
+        <img loading="lazy" decoding="async" src="${escapeHtml(f.img_url || "")}" alt="">
         <span>${escapeHtml(f.name)}</span>
       </div>`).join("")}</div>`;
   }
 }
 
-document.getElementById("collection-search").addEventListener("input", renderCollection);
+let collectionSearchTimer = null;
+document.getElementById("collection-search").addEventListener("input", () => {
+  clearTimeout(collectionSearchTimer);
+  collectionSearchTimer = setTimeout(renderCollection, 120);
+});
 document.getElementById("collection-theme-filter").addEventListener("change", renderCollection);
 document.getElementById("collection-sort").addEventListener("change", renderCollection);
 
@@ -3036,7 +3102,7 @@ async function loadStats() {
     return `
     <div class="stats-row">
       <span class="stats-set">
-        ${s.img_url ? `<img src="${escapeHtml(s.img_url)}" alt="">` : ""}
+        ${s.img_url ? `<img loading="lazy" decoding="async" src="${escapeHtml(s.img_url)}" alt="">` : ""}
         <span><strong>${escapeHtml(s.name)}</strong><br><span class="muted" style="font-size:11px;">${escapeHtml(s.set_num)}</span></span>
       </span>
       <span>${escapeHtml(s.theme_name || "—")}</span>
@@ -3213,7 +3279,7 @@ function openBoxedSetsModal(boxedSets) {
     <div style="display:flex;flex-direction:column;gap:10px;">
       ${boxedSets.map((s, i) => `
         <div class="result-item" style="width:100%;cursor:default;">
-          ${s.img_url ? `<img src="${escapeHtml(s.img_url)}" alt="">` : ""}
+          ${s.img_url ? `<img loading="lazy" decoding="async" src="${escapeHtml(s.img_url)}" alt="">` : ""}
           <span style="flex:1;">
             <span class="rname">${escapeHtml(s.name)}</span><br>
             <span class="rnum">${escapeHtml(s.set_num)}</span>
@@ -3290,7 +3356,7 @@ async function runGlobalSearch(q) {
   resultsEl.innerHTML =
     section("Ma collection", sets, (s) => `
       <button type="button" class="result-item global-result" style="width:100%;" data-type="set" data-id="${s.id}">
-        ${s.img_url ? `<img src="${escapeHtml(s.img_url)}" alt="">` : ""}
+        ${s.img_url ? `<img loading="lazy" decoding="async" src="${escapeHtml(s.img_url)}" alt="">` : ""}
         <span><span class="rname">${escapeHtml(s.name)}</span><br><span class="rnum">${escapeHtml(s.set_num)}</span></span>
       </button>`) +
     section("Minifigs", minifigs, (m) => `
@@ -3621,7 +3687,7 @@ function renderMinifigs() {
   }
   el.innerHTML = `<div class="cards-${minifigsViewMode}">${allMinifigs.map((m) => `
     <div class="card" data-id="${m.id}">
-      <div class="card-img">${m.img_url ? `<img src="${escapeHtml(m.img_url)}" alt="${escapeHtml(m.name)}">` : `<span class="muted" style="font-size:13px;">Pas d'image</span>`}</div>
+      <div class="card-img">${m.img_url ? `<img loading="lazy" decoding="async" src="${escapeHtml(m.img_url)}" alt="${escapeHtml(m.name)}">` : `<span class="muted" style="font-size:13px;">Pas d'image</span>`}</div>
       <div class="card-body">
         ${m.fig_num ? `<span class="ref">${escapeHtml(m.fig_num)}</span>` : ""}
         <h3 style="font-size:15px;">${escapeHtml(m.name)}</h3>
@@ -3930,7 +3996,7 @@ initAuth();
   <div class="modal-panel" id="set-modal-panel"></div>
 </div>
 
-<script src="collector.js?v=8"></script>
+<script src="collector.js?v=9"></script>
 
 </body>
 </html>

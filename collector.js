@@ -213,7 +213,7 @@ function bindOptions(){
 }
 
 function installWrappers(){
-  const originalDetail=openSetDetail;openSetDetail=async item=>{await originalDetail(item);await loadDocuments();const panel=document.getElementById('set-sheet-perso')||document.getElementById('set-modal-panel');panel.insertAdjacentHTML('beforeend',detailPanel(item));bindDetailPanel(item);};
+  const originalDetail=openSetDetail;openSetDetail=async item=>{const docs=loadDocuments();await originalDetail(item);await docs;if(!document.getElementById('set-modal-panel')?.querySelector('.sheet'))return;const panel=document.getElementById('set-sheet-perso')||document.getElementById('set-modal-panel');panel.insertAdjacentHTML('beforeend',detailPanel(item));bindDetailPanel(item);};
   const originalWishlist=renderWishlist;renderWishlist=()=>{originalWishlist();renderWishlistEnhancements();};
   const originalWishDetail=openWishlistDetail;openWishlistDetail=item=>{originalWishDetail(item);renderWishlistPlan(item);};
   const originalDashboard=loadDashboard;loadDashboard=async()=>{if(!navigator.onLine&&await showOffline('dashboard'))return;await originalDashboard();await loadDocuments();applyDashboardPreferences();};
