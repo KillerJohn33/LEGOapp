@@ -135,7 +135,7 @@ function renderWishlistEnhancements(){
   let summary=document.getElementById('wishlist-budget-summary');if(!summary){summary=document.createElement('section');summary.id='wishlist-budget-summary';summary.className='wishlist-budget';content.before(summary);}
   const pref=M.preferences(doc('preferences','main')),byId={};for(const row of docs.values())if(row.kind==='wishlist')byId[row.entry_id]=row.value;
   const calc=M.budget(allWishlist,byId,pref.budget);
-  summary.innerHTML=`<div class="budget-summary"><div><span class="muted">Tous les souhaits</span><br><strong>${eur(calc.total)}</strong></div><div><span class="muted">Sélection</span><br><strong>${eur(calc.selected)}</strong></div><div><span class="muted">Reste du budget</span><br><strong>${calc.remaining==null?'—':eur(calc.remaining)}</strong></div></div>${calc.unknown?`<p class="muted">${calc.unknown} prix cible manquant(s) dans la sélection.</p>`:''}`;
+  summary.innerHTML=`<div class="budget-summary"><div><span class="muted">total</span><br><strong>${eur(calc.total)}</strong></div><div><span class="muted">sélection</span><br><strong>${eur(calc.selected)}</strong></div><div><span class="muted">reste du budget</span><br><strong>${calc.remaining==null?'—':eur(calc.remaining)}</strong></div></div>${calc.unknown?`<p class="muted">${calc.unknown} prix cible manquant(s) dans la sélection.</p>`:''}`;
   // Chaque ligne affiche seulement un résumé ; les réglages se font dans la fiche du souhait.
   content.querySelectorAll('.wishlist-row').forEach(row=>{const slot=row.querySelector('.wishlist-plan-slot');const item=allWishlist.find(x=>String(x.id)===row.dataset.id);if(!slot||!item)return;const d=M.wish(byId[item.id]);
     slot.innerHTML=`${d.target_price!=null&&d.target_price!==''?`<span class="wish-target">Cible ${eur(d.target_price)}</span>`:''}${d.planned?'<span class="wish-next">Prochain achat</span>':''}`;});
@@ -144,7 +144,7 @@ function renderWishlistPlan(item){
   const box=document.getElementById('wishlist-modal-plan');if(!box||!item)return;
   const byId={};for(const row of docs.values())if(row.kind==='wishlist')byId[row.entry_id]=row.value;const d=M.wish(byId[item.id]);
   box.className='wishlist-plan';box.dataset.write='';
-  box.innerHTML=`<label class="field">Prix cible (€)<input type="number" min="0" step="0.01" inputmode="decimal" value="${d.target_price??item.estimated_price??''}"></label><label class="collector-check"><input type="checkbox" ${d.planned?'checked':''}> Prochain achat</label><button type="button" class="btn btn-outline">Enregistrer</button><span class="collector-status"></span>`;
+  box.innerHTML=`<div class="wish-goal"><label class="wish-target-field"><span>Prix cible</span><span class="wish-target-input"><input type="number" min="0" step="0.01" inputmode="decimal" placeholder="—" value="${d.target_price??item.estimated_price??''}"><em>€</em></span></label><label class="wish-next-toggle"><input type="checkbox" ${d.planned?'checked':''}><span>Prochain achat</span></label></div><button type="button" class="btn btn-outline wish-save">Enregistrer</button><span class="collector-status"></span>`;
   box.querySelector('button').addEventListener('click',async()=>{const status=box.querySelector('.collector-status');try{await saveDocument('wishlist',item.id,{target_price:box.querySelector('input[type=number]').value,planned:box.querySelector('input[type=checkbox]').checked});message(status,'Enregistré.');renderWishlistEnhancements();}catch(error){message(status,migrationHint(error),true);}});
 }
 

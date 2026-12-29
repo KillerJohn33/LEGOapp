@@ -1027,3 +1027,77 @@ html[data-theme="dark"] #ch-cumul{--c:#2fc27d}html[data-theme="dark"] #ch-years{
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='8'%3E%3Crect x='5' width='18' height='14' rx='4'/%3E%3C/svg%3E") 0 0/28px 8px round no-repeat}
 /* Sur téléphone, la fiche couvre tout l'écran : son calque prend la couleur du set (voir setStatusBarColor). */
 @media(max-width:799px){.modal-overlay.is-sheet.is-closing{animation:none}}
+
+/* =====================================================================
+   Pavés de chiffres façon Ma Bluraythèque (capsule à cases séparées), en couleurs LEGO.
+   Accueil (.g-tiles), Stats (.stats-strip, .recap-facts), Souhaits (.budget-summary), fiche souhait.
+   ===================================================================== */
+.g-tiles,.stats-strip,.wishlist-budget .budget-summary,.recap-facts,.pill-stats{
+  display:flex;align-items:stretch;gap:0;padding:14px 4px;border-radius:30px;max-width:760px;
+  background:var(--surface);border:1.5px solid color-mix(in srgb,var(--body-fg) 10%,transparent);
+  box-shadow:0 14px 28px -22px rgba(0,0,0,.45)}
+.g-tile,.stats-strip div,.wishlist-budget .budget-summary>div,.recap-facts>div,.pill-stats>div{
+  flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  margin:0;padding:2px 8px;border:0;border-radius:0;background:none!important;box-shadow:none;text-align:center;color:var(--body-fg)}
+.g-tile::before,.stats-strip div::before,.g-tile::after,.stats-strip div::after{content:none}
+.g-tile+.g-tile,.stats-strip div+div,.wishlist-budget .budget-summary>div+div,.recap-facts>div+div,.pill-stats>div+div{border-left:1.5px solid color-mix(in srgb,var(--body-fg) 12%,transparent)}
+/* Chiffre en haut, libellé dessous */
+.stats-strip div,.wishlist-budget .budget-summary>div{flex-direction:column-reverse}
+.g-tile b,.stats-strip b,.wishlist-budget .budget-summary strong,.recap-facts b,.pill-stats b{
+  display:block;max-width:100%;margin:0;font-family:var(--font-heading);font-weight:800;font-size:clamp(17px,4.6vw,24px);line-height:1.1;letter-spacing:-.03em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--pc,var(--body-fg))}
+.g-tile span,.stats-strip small,.wishlist-budget .budget-summary .muted,.recap-facts small,.pill-stats small{
+  display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);opacity:1;white-space:nowrap}
+.g-tile span::before,.stats-strip small::before,.wishlist-budget .budget-summary .muted::before,.recap-facts small::before,.pill-stats small::before{
+  content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--pc,var(--yellow))}
+.recap-facts span{font-size:11.5px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Couleurs LEGO par case */
+.g-tile:nth-child(1),.stats-strip div:nth-child(1),.wishlist-budget .budget-summary>div:nth-child(1),.recap-facts>div:nth-child(1),.pill-stats .c-red{--pc:#E3000B}
+.g-tile:nth-child(2),.stats-strip div:nth-child(2),.wishlist-budget .budget-summary>div:nth-child(2),.recap-facts>div:nth-child(2),.pill-stats .c-blue{--pc:#0B6CC8}
+.g-tile:nth-child(3),.stats-strip div:nth-child(3),.wishlist-budget .budget-summary>div:nth-child(3),.recap-facts>div:nth-child(3),.pill-stats .c-green{--pc:#00A05A}
+.recap-facts>div:nth-child(4){--pc:#FF7A00}
+.stats-strip-2 div:nth-child(1){--pc:#FF7A00}.stats-strip-2 div:nth-child(2){--pc:#00A05A}
+html[data-theme="dark"] .g-tile:nth-child(1),html[data-theme="dark"] .stats-strip div:nth-child(1),html[data-theme="dark"] .wishlist-budget .budget-summary>div:nth-child(1),html[data-theme="dark"] .recap-facts>div:nth-child(1),html[data-theme="dark"] .pill-stats .c-red{--pc:#ff4a52}
+html[data-theme="dark"] .g-tile:nth-child(2),html[data-theme="dark"] .stats-strip div:nth-child(2),html[data-theme="dark"] .wishlist-budget .budget-summary>div:nth-child(2),html[data-theme="dark"] .recap-facts>div:nth-child(2),html[data-theme="dark"] .pill-stats .c-blue{--pc:#5aa2ec}
+html[data-theme="dark"] .g-tile:nth-child(3),html[data-theme="dark"] .stats-strip div:nth-child(3),html[data-theme="dark"] .wishlist-budget .budget-summary>div:nth-child(3),html[data-theme="dark"] .recap-facts>div:nth-child(3),html[data-theme="dark"] .pill-stats .c-green,html[data-theme="dark"] .stats-strip-2 div:nth-child(2){--pc:#2fc27d}
+/* Bande de couleur LEGO sous chaque capsule */
+.g-tiles,.stats-strip,.wishlist-budget .budget-summary,.recap-facts,.pill-stats{position:relative}
+.g-tiles::after,.stats-strip::after,.wishlist-budget .budget-summary::after,.pill-stats::after{content:"";position:absolute;left:28px;right:28px;bottom:-1.5px;height:3px;border-radius:3px;
+  background:linear-gradient(90deg,#E3000B 0 25%,#FFD000 25% 50%,#0B6CC8 50% 75%,#00A05A 75%)}
+.stats-strip em.up,.stats-strip em.down,html[data-theme="dark"] .stats-strip em.up{font-size:11px;padding:1px 6px;background:#00a05a1f;color:#007a45;vertical-align:3px}
+html[data-theme="dark"] .stats-strip em.up{color:#5fd39a}
+.stats-strip em.down{background:#e3000b1a;color:var(--red)}
+.stats-strip-2{margin-top:12px}
+/* Accueil : la capsule chevauche le pavé jaune */
+.g-tiles{margin:-46px 16px 0;padding:14px 4px}
+.g-tile.t-green{cursor:pointer}
+@media(max-width:799px){.g-tiles{margin:-44px 0 0}}
+/* Récap annuel : 2 × 2 */
+.recap-facts{display:grid;grid-template-columns:1fr 1fr;row-gap:14px;padding:16px 4px}
+.recap-facts>div:nth-child(3){border-left:0}
+/* Souhaits */
+.wishlist-budget .budget-summary br{display:none}
+.wishlist-budget{margin-bottom:16px}
+.wishlist-budget>p.muted{margin:10px 4px 0;font-size:12.5px}
+
+/* Fiche d'un souhait, même famille que la fiche d'un set */
+.wish-pill{margin:18px 20px 0}
+.wish-prio.p1{background:#E3000B;color:#fff}.wish-prio.p2{background:#FFD000;color:#1c1b19}.wish-prio.p3{background:rgba(var(--on-tint),.16)}
+.wish-sheet .sheet-body{padding-top:18px}
+.wish-actions{display:flex;gap:10px}
+.wish-buy{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:50px;border:0;border-radius:16px;background:var(--green);color:#fff;font:inherit;font-size:15.5px;font-weight:800;cursor:pointer;box-shadow:inset 0 -4px 0 rgba(0,0,0,.15)}
+.wish-buy svg{width:20px;height:20px}
+.wish-h{margin:24px 0 6px;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+#wishlist-modal-plan.wishlist-plan{margin:0;padding:0;border:0;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.wish-goal{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wish-target-field,.wish-next-toggle{display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:64px;padding:10px 14px;border-radius:16px;background:var(--surface-strong);cursor:pointer}
+.wish-target-field>span:first-child{font-size:12px;font-weight:700;color:var(--muted)}
+.wish-target-input{display:flex;align-items:baseline;gap:4px}
+.wish-target-input input{width:100%;min-width:0;padding:0;border:0;background:none;font-family:var(--font-heading);font-size:22px;font-weight:800;color:var(--body-fg);outline:none}
+.wish-target-input em{font-style:normal;font-weight:800;color:var(--muted)}
+.wish-next-toggle{flex-direction:row;align-items:center;gap:10px;font-weight:700;font-size:14px}
+.wish-next-toggle input{width:22px;height:22px;accent-color:var(--green);flex:none}
+.wish-next-toggle:has(input:checked){background:color-mix(in srgb,var(--green) 16%,var(--surface))}
+#wishlist-modal-plan .wish-save{height:40px}
+#wishlist-modal-plan .collector-status{font-size:13px}
+html[data-theme="dark"] .stats-strip-2 div:nth-child(1){--pc:#ff9a3d}
