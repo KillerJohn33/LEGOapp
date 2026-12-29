@@ -133,7 +133,7 @@ function renderWishlistPlan(item){
   box.querySelector('button').addEventListener('click',async()=>{const status=box.querySelector('.collector-status');try{await saveDocument('wishlist',item.id,{target_price:box.querySelector('input[type=number]').value,planned:box.querySelector('input[type=checkbox]').checked});message(status,'Enregistré.');renderWishlistEnhancements();}catch(error){message(status,migrationHint(error),true);}});
 }
 
-const dashboardLabels={sets:'Sets montés (anneau)',pieces:'Pièces au total',value:'Valeur estimée',minifigs:'Minifigs',summary:'Plus-value',latest:'Prochaine sortie',shortcuts:'Trophées',news:'Nouveautés LEGO'};
+const dashboardLabels={latest:'Dernier set acheté et dernier set monté',summary:'Résumé de la collection',sets:'Progression de montage',news:'Sorties LEGO'};
 function populatePreferences(){
   const el=document.getElementById('collector-dashboard-fields');if(!el)return;const p=M.preferences(doc('preferences','main'));document.getElementById('collector-budget').value=p.budget??'';
   el.innerHTML=Object.entries(dashboardLabels).map(([name,label])=>`<label class="collector-check"><input type="checkbox" name="${name}" ${p.dashboard[name]?'checked':''}> ${label}</label>`).join('');
