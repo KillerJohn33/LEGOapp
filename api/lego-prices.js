@@ -38,7 +38,7 @@ export default async function handler(req, res) {
         released: s.released !== false,
       };
     }
-    res.setHeader('Cache-Control', 's-maxage=86400, stale-while-revalidate=604800');
+    res.setHeader('Cache-Control', 's-maxage=172800, stale-while-revalidate=1209600, stale-if-error=2592000');
     return res.status(200).json({ prices });
   } catch (error) {
     res.setHeader('Cache-Control', 'no-store');

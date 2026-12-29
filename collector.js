@@ -218,7 +218,7 @@ async function runAutoBackup(force=false){
 }
 async function renderAutoBackups(){
   const panel=document.getElementById('collector-backup-panel');if(!panel)return;
-  let box=document.getElementById('auto-backups');if(!box){box=document.createElement('div');box.id='auto-backups';box.className='auto-backups';panel.querySelector('h3').after(box);}
+  let box=document.getElementById('auto-backups');if(!box){box=document.createElement('div');box.id='auto-backups';box.className='auto-backups';const anchor=panel.querySelector('h3');if(anchor)anchor.after(box);else panel.prepend(box);}
   box.innerHTML='<p class="muted">Chargement des sauvegardes…</p>';
   try{
     const files=await listAutoBackups();

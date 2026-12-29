@@ -113,11 +113,13 @@ export default async function handler(req, res) {
   if (!key) { res.setHeader('Cache-Control', 'no-store'); return res.status(503).json({ error: 'Clé Brickset non configurée.' }); }
   try {
     if (!memo || memo.expires < Date.now() || memo.data.month !== parisToday().slice(0, 7)) {
-      memo = { data: await buildReleases(key), expires: Date.now() + 6 * 3600 * 1000 };
+      memo = { data: await buildReleases(key), expires: Date.now() + 24 * 3600 * 1000 };
     }
-    res.setHeader('Cache-Control', 's-maxage=43200, stale-while-revalidate=86400');
+    res.setHeader('Cache-Control', 's-maxage=86400, stale-while-revalidate=604800, stale-if-error=1209600');
     return res.status(200).json(memo.data);
   } catch (error) {
+    // Brickset indisponible (quota dépassé…) : on sert la dernière liste connue plutôt qu'une erreur.
+    if (memo?.data) { res.setHeader('Cache-Control', 's-maxage=3600'); return res.status(200).json({ ...memo.data, stale: true }); }
     res.setHeader('Cache-Control', 'no-store');
     return res.status(502).json({ error: 'Brickset est injoignable pour le moment.', detail: String(error.message || error).replace(key, '***') });
   }

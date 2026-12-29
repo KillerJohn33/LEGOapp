@@ -568,7 +568,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
   @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
 </style>
-<link rel="stylesheet" href="interface.css?v=44">
+<link rel="stylesheet" href="interface.css?v=45">
 <link rel="stylesheet" href="collector.css?v=1">
 </head>
 <body>
@@ -819,151 +819,147 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
     <section class="view" id="view-options" hidden>
       <div class="page-header g-band g-solo">
         <div>
-          <h2>Options</h2>
-          <p class="muted">Réglages de l'application.</p>
+          <h2>Réglages</h2>
+          <p class="muted">Tout s'enregistre automatiquement. <span class="success-text opt-saved-inline" id="opt-saved" hidden>Enregistré ✓</span></p>
         </div>
       </div>
 
-      <div class="panel">
-        <h3 style="font-size:17px;">Compte</h3>
-        <p style="margin:0;">Connecté en tant que <strong id="opt-account-email">—</strong></p>
-        <div><button type="button" class="btn btn-outline" id="opt-signout">Se déconnecter</button></div>
-
-        <div style="border-top:1px solid var(--border);margin-top:6px;padding-top:16px;">
-          <h3 style="font-size:15px;margin-bottom:10px;">Changer d'email</h3>
-          <form id="account-email-form" class="form-grid">
-            <label class="field span-2">Nouvel email<input type="email" id="account-new-email" required autocomplete="email"></label>
-            <p class="error-text span-2" id="account-email-error" hidden></p>
-            <p class="success-text span-2" id="account-email-success" hidden></p>
-            <div class="span-2"><button type="submit" class="btn btn-secondary" id="account-email-submit">Mettre à jour l'email</button></div>
-          </form>
+      <div class="opt-page">
+        <div class="opt-profile">
+          <span class="opt-avatar" id="opt-avatar" aria-hidden="true">?</span>
+          <div class="opt-profile-txt"><small>Connecté en tant que</small><strong id="opt-account-email">—</strong></div>
+          <button type="button" class="btn btn-outline" id="opt-signout">Se déconnecter</button>
         </div>
 
-        <div style="border-top:1px solid var(--border);margin-top:6px;padding-top:16px;">
-          <h3 style="font-size:15px;margin-bottom:10px;">Changer de mot de passe</h3>
-          <form id="account-password-form" class="form-grid">
-            <label class="field">Nouveau mot de passe<input type="password" id="account-new-password" required autocomplete="new-password" minlength="6"></label>
-            <label class="field">Confirmer<input type="password" id="account-new-password-confirm" required autocomplete="new-password" minlength="6"></label>
-            <p class="error-text span-2" id="account-password-error" hidden></p>
-            <p class="success-text span-2" id="account-password-success" hidden></p>
-            <div class="span-2"><button type="submit" class="btn btn-secondary" id="account-password-submit">Changer le mot de passe</button></div>
-          </form>
-        </div>
-      </div>
-
-      <div class="panel">
-        <h3 style="font-size:17px;">Actualisation des données</h3>
-        <p class="muted" style="font-size:13px;margin:0;">Recharge automatiquement les données affichées (tableau de bord, collection, minifigs, liste de souhaits) pendant que tu es sur la page.</p>
-        <label class="field" style="flex-direction:row;align-items:center;gap:10px;">
-          <input type="checkbox" id="opt-autorefresh" style="width:auto;">
-          Activer le rafraîchissement automatique
-        </label>
-        <label class="field" style="max-width:260px;">
-          Fréquence
-          <select id="opt-refresh-interval">
-            <option value="15">Toutes les 15 secondes</option>
-            <option value="30">Toutes les 30 secondes</option>
-            <option value="60" selected>Toutes les minutes</option>
-            <option value="300">Toutes les 5 minutes</option>
-          </select>
-        </label>
-      </div>
-
-      <div class="panel">
-        <h3 style="font-size:17px;">Ajout de sets</h3>
-        <label class="field" style="flex-direction:row;align-items:center;gap:10px;">
-          <input type="checkbox" id="opt-include-minifigs" checked style="width:auto;">
-          Cocher automatiquement « Ajouter aussi les minifigs » lors de l'ajout d'un set
-        </label>
-      </div>
-
-      <div class="panel">
-        <h3 style="font-size:17px;">Affichage</h3>
-        <label class="field" style="max-width:260px;">
-          Devise affichée
-          <select id="opt-currency">
-            <option value="EUR" selected>Euro (€)</option>
-            <option value="USD">Dollar US ($)</option>
-            <option value="GBP">Livre sterling (£)</option>
-          </select>
-        </label>
-        <div class="field">
-          <span id="opt-theme-label">Thème</span>
-          <input type="hidden" id="opt-theme" value="dark">
-          <div class="theme-choice" role="radiogroup" aria-labelledby="opt-theme-label">
+        <h3 class="opt-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Apparence</h3>
+        <div class="panel opt-card">
+          <div class="field">
+            <span id="opt-theme-label">Thème</span>
+            <input type="hidden" id="opt-theme" value="dark">
+            <div class="theme-choice" role="radiogroup" aria-labelledby="opt-theme-label">
             <button type="button" role="radio" data-theme-choice="light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Clair</button>
             <button type="button" role="radio" data-theme-choice="dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>Sombre</button>
             <button type="button" role="radio" data-theme-choice="auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Auto</button>
+            </div>
+            <span class="opt-hint">« Auto » suit le réglage clair/sombre de ton téléphone.</span>
           </div>
-          <span class="muted" style="font-size:13px;font-weight:400;">« Auto » suit le réglage clair/sombre de ton téléphone ou ordinateur.</span>
+          <div class="opt-row">
+            <label for="opt-currency">Devise</label>
+            <select id="opt-currency">
+              <option value="EUR" selected>Euro (€)</option>
+              <option value="USD">Dollar US ($)</option>
+              <option value="GBP">Livre sterling (£)</option>
+            </select>
+          </div>
+          <div class="opt-row">
+            <label for="opt-default-view">Affichage de la collection</label>
+            <select id="opt-default-view">
+              <option value="grid" selected>Grille</option>
+              <option value="list">Liste</option>
+            </select>
+          </div>
         </div>
-        <label class="field" style="max-width:260px;">
-          Affichage par défaut (collection & minifigs)
-          <select id="opt-default-view">
-            <option value="grid" selected>Grille</option>
-            <option value="list">Liste</option>
-          </select>
-        </label>
-      </div>
 
-      <div class="panel">
-        <h3 style="font-size:17px;">Export des données</h3>
-        <p class="muted" style="font-size:13px;margin:0;">Télécharge une copie de toute ta collection (sets, minifigs, liste de souhaits) — pratique comme sauvegarde ou pour la retravailler ailleurs.</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-secondary" id="opt-export-json">Exporter en JSON</button>
-          <button type="button" class="btn btn-secondary" id="opt-export-excel">Exporter en Excel (.xlsx)</button>
+        <h3 class="opt-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Accueil et budget</h3>
+        <div class="panel collector-panel opt-card" id="collector-dashboard-settings">
+          <label class="field">Budget des prochains achats (€)<input type="number" min="0" step="0.01" id="collector-budget"></label>
+          <div class="collector-form" id="collector-dashboard-fields"></div>
+          <div class="collector-actions">
+            <button type="button" class="btn btn-secondary" id="collector-preferences-save">Enregistrer l’accueil</button>
+            <span class="collector-status" id="collector-preferences-status"></span>
+          </div>
         </div>
-        <p class="error-text" id="opt-export-error" hidden></p>
-      </div>
 
-      <div class="panel collector-panel" id="collector-backup-panel">
-        <h3>Sauvegarde et restauration</h3>
-        <p class="muted">L’import affiche d’abord les changements. Aucune donnée n’est supprimée.</p>
-        <div class="collector-actions">
-          <label class="btn btn-outline" for="collector-import-file">Choisir une sauvegarde JSON</label>
-          <input type="file" id="collector-import-file" accept="application/json,.json" hidden>
-          <select id="collector-import-mode" aria-label="Gestion des doublons">
-            <option value="skip">Conserver les fiches existantes</option>
-            <option value="replace">Remplacer les fiches existantes</option>
-            <option value="copy">Créer des copies séparées</option>
-          </select>
+        <h3 class="opt-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Collection</h3>
+        <div class="panel opt-card">
+          <label class="opt-switch">
+            <span><b>Ajouter aussi les figurines</b><small>Cochée d'office quand tu ajoutes un set.</small></span>
+            <input type="checkbox" id="opt-include-minifigs" checked>
+          </label>
+          <label class="opt-switch">
+            <span><b>Actualisation automatique</b><small>Recharge les données pendant que l'app est ouverte.</small></span>
+            <input type="checkbox" id="opt-autorefresh">
+          </label>
+          <div class="opt-row">
+            <label for="opt-refresh-interval">Fréquence</label>
+            <select id="opt-refresh-interval">
+              <option value="15">15 secondes</option>
+              <option value="30">30 secondes</option>
+              <option value="60" selected>1 minute</option>
+              <option value="300">5 minutes</option>
+            </select>
+          </div>
         </div>
-        <div id="collector-import-preview" class="backup-preview" hidden></div>
-        <div class="collector-actions">
-          <button type="button" class="btn btn-primary" id="collector-import-confirm" hidden>Restaurer les changements</button>
-          <span class="collector-status" id="collector-import-status"></span>
+
+        <h3 class="opt-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Sauvegarde et données</h3>
+        <div class="panel collector-panel opt-card" id="collector-backup-panel">
+          <h4 class="opt-sub">Exporter</h4>
+          <p class="opt-hint">Une copie de toute ta collection, pour la garder ou la retravailler ailleurs.</p>
+          <div class="collector-actions">
+            <button type="button" class="btn btn-secondary" id="opt-export-json">JSON</button>
+            <button type="button" class="btn btn-secondary" id="opt-export-excel">Excel (.xlsx)</button>
+          </div>
+          <p class="error-text" id="opt-export-error" hidden></p>
+          <h4 class="opt-sub">Restaurer une sauvegarde</h4>
+          <p class="opt-hint">Les changements s’affichent d’abord. Aucune donnée n’est supprimée.</p>
+          <div class="collector-actions">
+            <label class="btn btn-outline" for="collector-import-file">Choisir un fichier JSON</label>
+            <input type="file" id="collector-import-file" accept="application/json,.json" hidden>
+            <select id="collector-import-mode" aria-label="Gestion des doublons">
+              <option value="skip">Conserver les fiches existantes</option>
+              <option value="replace">Remplacer les fiches existantes</option>
+              <option value="copy">Créer des copies séparées</option>
+            </select>
+          </div>
+          <div id="collector-import-preview" class="backup-preview" hidden></div>
+          <div class="collector-actions">
+            <button type="button" class="btn btn-primary" id="collector-import-confirm" hidden>Restaurer les changements</button>
+            <span class="collector-status" id="collector-import-status"></span>
+          </div>
         </div>
-      </div>
-
-      <div class="panel collector-panel" id="collector-dashboard-settings">
-        <h3>Accueil et budget</h3>
-        <label class="field">Budget des prochains achats (€)<input type="number" min="0" step="0.01" id="collector-budget"></label>
-        <div class="collector-form" id="collector-dashboard-fields"></div>
-        <button type="button" class="btn btn-secondary" id="collector-preferences-save">Enregistrer l’accueil</button>
-        <span class="collector-status" id="collector-preferences-status"></span>
-      </div>
-
-      <div class="panel collector-panel" id="collector-history-panel">
-        <h3>Historique des achats</h3>
-        <div class="collector-history" id="collector-purchase-history"><p class="muted">Chargement…</p></div>
-      </div>
-
-      <div class="panel collector-panel">
-        <h3>Consultation hors connexion</h3>
-        <p class="muted">Enregistre une copie privée de lecture sur cet appareil. Elle n’est mise à jour que lorsque tu appuies sur le bouton.</p>
-        <div class="collector-actions">
-          <button type="button" class="btn btn-secondary" id="collector-offline-save">Enregistrer sur cet appareil</button>
-          <button type="button" class="btn btn-outline" id="collector-offline-remove">Effacer la copie locale</button>
-          <span class="collector-status" id="collector-offline-status"></span>
+        <div class="panel collector-panel opt-card">
+          <h4 class="opt-sub">Hors connexion</h4>
+          <p class="opt-hint">Une copie de lecture privée sur cet appareil, mise à jour quand tu appuies sur le bouton.</p>
+          <div class="collector-actions">
+            <button type="button" class="btn btn-secondary" id="collector-offline-save">Enregistrer sur cet appareil</button>
+            <button type="button" class="btn btn-outline" id="collector-offline-remove">Effacer la copie</button>
+            <span class="collector-status" id="collector-offline-status"></span>
+          </div>
         </div>
-      </div>
 
-      <div style="display:flex;gap:10px;align-items:center;">
-        <button class="btn btn-primary" id="opt-save">Enregistrer les options</button>
-        <span class="success-text" id="opt-saved" hidden>Options enregistrées.</span>
+        <h3 class="opt-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>Historique des achats</h3>
+        <div class="panel collector-panel opt-card" id="collector-history-panel">
+          <div class="collector-history" id="collector-purchase-history"><p class="muted">Chargement…</p></div>
+        </div>
+
+        <h3 class="opt-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Compte et sécurité</h3>
+        <div class="panel opt-card">
+          <details class="opt-fold">
+            <summary>Changer d'email</summary>
+            <form id="account-email-form" class="form-grid">
+              <label class="field span-2">Nouvel email<input type="email" id="account-new-email" required autocomplete="email"></label>
+              <p class="error-text span-2" id="account-email-error" hidden></p>
+              <p class="success-text span-2" id="account-email-success" hidden></p>
+              <div class="span-2"><button type="submit" class="btn btn-secondary" id="account-email-submit">Mettre à jour l'email</button></div>
+            </form>
+          </details>
+          <details class="opt-fold">
+            <summary>Changer de mot de passe</summary>
+            <form id="account-password-form" class="form-grid">
+              <label class="field">Nouveau mot de passe<input type="password" id="account-new-password" required autocomplete="new-password" minlength="6"></label>
+              <label class="field">Confirmer<input type="password" id="account-new-password-confirm" required autocomplete="new-password" minlength="6"></label>
+              <p class="error-text span-2" id="account-password-error" hidden></p>
+              <p class="success-text span-2" id="account-password-success" hidden></p>
+              <div class="span-2"><button type="submit" class="btn btn-secondary" id="account-password-submit">Changer le mot de passe</button></div>
+            </form>
+          </details>
+        </div>
+
+        <div class="opt-save-row" hidden>
+          <button class="btn btn-primary" id="opt-save">Enregistrer les options</button>
+        </div>
+        <p class="error-text" id="opt-error" hidden></p>
       </div>
-      <p class="error-text" id="opt-error" hidden></p>
-      <p class="muted" style="font-size:12px;">Ces réglages sont enregistrés dans Supabase (table <code>app_settings</code>) et retrouvés à chaque ouverture de l'application.</p>
     </section>
 
     <section class="view" id="view-showcase" hidden>
@@ -1249,9 +1245,9 @@ const getSetByExactNumber = (setNum) => {
 const FEATURES = {
   scan: false,          // scan du code-barres (Brickset / UPCitemdb)
   manuals: false,       // notices de montage (Brickset)
-  legoReleases: false,  // nouveautés et sorties annoncées (Brickset) ; repli sur Rebrickable
-  legoPrices: false,    // prix publics LEGO et dates de retrait (Brickset)
-  valueHistory: false,  // courbe d'évolution de la valeur
+  legoReleases: true,   // nouveautés et sorties annoncées (Brickset) ; repli sur Rebrickable
+  legoPrices: true,     // prix publics LEGO et dates de retrait (Brickset)
+  valueHistory: true,   // courbe d'évolution de la valeur
   bricklink: false,     // liens BrickLink
 };
 const brickLinkLink = (url, label, cls = "") => (FEATURES.bricklink ? `<a${cls ? ` class="${cls}"` : ""} href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>` : "");
@@ -1373,7 +1369,10 @@ document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
     if (appSettings.theme === btn.dataset.themeChoice) return;
     appSettings.theme = btn.dataset.themeChoice;
     applyTheme();
-    if (currentUser) await saveAppSettings();
+    if (currentUser && !(await saveAppSettings())) {
+      const el = document.getElementById("opt-saved");
+      if (el) { el.hidden = false; setTimeout(() => { el.hidden = true; }, 2000); }
+    }
   });
 });
 
@@ -1385,6 +1384,7 @@ if (window.matchMedia) {
 
 function renderOptionsView() {
   document.getElementById("opt-account-email").textContent = currentUser?.email || "—";
+  document.getElementById("opt-avatar").textContent = (currentUser?.email || "?").trim().charAt(0).toUpperCase();
   document.getElementById("opt-autorefresh").checked = appSettings.autoRefresh;
   document.getElementById("opt-refresh-interval").value = String(appSettings.refreshSeconds);
   document.getElementById("opt-include-minifigs").checked = appSettings.includeMinifigsDefault;
@@ -1519,6 +1519,15 @@ document.getElementById("opt-save").addEventListener("click", async () => {
   }
   savedEl.hidden = false;
   setTimeout(() => { savedEl.hidden = true; }, 2500);
+});
+
+// Réglages : enregistrement automatique dès qu'une option change.
+let optAutoSaveTimer = null;
+["opt-autorefresh", "opt-refresh-interval", "opt-include-minifigs", "opt-currency", "opt-default-view"].forEach((id) => {
+  document.getElementById(id)?.addEventListener("change", () => {
+    clearTimeout(optAutoSaveTimer);
+    optAutoSaveTimer = setTimeout(() => document.getElementById("opt-save").click(), 250);
+  });
 });
 
 /* ============================================================
@@ -1957,7 +1966,8 @@ async function loadDashboardReleases(ownedSetNums, myThemes) {
   const thisMonth = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date()).slice(0, 7);
   let cached = null;
   try { cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch (_) {}
-  if (cached?.month !== thisMonth) cached = null;
+  const older = cached?.month !== thisMonth ? cached : null; // liste d'un mois précédent, en secours
+  if (older) cached = null;
   if (!FEATURES.legoReleases) { await paintDashboardReleases(box, null, new Set(), ownedSetNums, myThemes); return; }
   const apiPromise = fetch("/api/lego-releases").then((r) => (r.ok ? r.json() : null)).catch(() => null);
   let wished = new Set();
@@ -1972,7 +1982,8 @@ async function loadDashboardReleases(ownedSetNums, myThemes) {
   }
   if (!document.body.contains(box)) return; // l'utilisateur a changé de page entre-temps
   if (cached && (!fresh || fresh.updatedAt === cached.updatedAt)) return;
-  await paintDashboardReleases(box, fresh, wished, ownedSetNums, myThemes);
+  const usable = fresh && Array.isArray(fresh.thisMonth) ? fresh : older;
+  await paintDashboardReleases(box, usable, wished, ownedSetNums, myThemes);
 }
 
 async function paintDashboardReleases(box, data, wished, ownedSetNums, myThemes) {
@@ -3129,7 +3140,7 @@ const statsCharts = (() => {
       const snap = snaps.filter((p) => String(p.day).startsWith(key)).pop();
       if (snap) { value = Number(snap.value); paid = Number(snap.paid); }
       const label = `${MONTHS_SHORT[d.getMonth()].replace(".", "")} ${String(d.getFullYear()).slice(2)}`;
-      valueData.push({ label, value, tip: `<b>${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}</b><br>Valeur ${eur(value)}<br>Payé ${eur(paid)}${snap ? "" : "<br><i>estimation</i>"}` });
+      valueData.push({ label, value, tip: `<b>${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}</b><br>Valeur ${eur(value)}<br>Payé ${eur(paid)}${snap ? "" : "<br><i>d'après tes valeurs actuelles</i>"}` });
       paidLine.push(paid);
     }
     const lastV = valueData[valueData.length - 1]?.value || 0, lastP = paidLine[paidLine.length - 1] || 0;
@@ -3142,6 +3153,7 @@ const statsCharts = (() => {
         <p class="chart-sub"><b>${eur(lastV)}</b> aujourd'hui pour ${eur(lastP)} payés${lastP ? ` · <b>${lastV >= lastP ? "+" : "−"}${Math.abs(Math.round((lastV - lastP) / lastP * 100))} %</b>` : ""}${valueData.length > 12 && yearAgo ? ` · ${lastV >= yearAgo ? "+" : "−"}${eur(Math.abs(lastV - yearAgo))} en un an` : ""}</p>
         <div class="chart" id="ch-value"></div>
         <p class="chart-legend"><span class="lg-value">Valeur estimée</span><span class="lg-paid">Payé</span></p>
+        <p class="chart-note">Calculée avec les valeurs estimées que tu as saisies dans tes fiches (le prix payé si un set n'en a pas). Chaque jour, l'app garde un relevé : si tu changes une valeur, l'historique en tient compte.</p>
         ${table(["Mois", "Valeur", "Payé"], valueData.map((v, i) => [v.label, eur(v.value), eur(paidLine[i])]).reverse())}
       </div>` : ""}
       <div class="chart-block">
@@ -4204,19 +4216,28 @@ async function loadWishlist() {
 
 /* Prix de vente LEGO (Brickset, en euros) des sets de la liste de souhaits. Le prix cible reste
    celui que tu fixes toi-même ; un souhait sans prix estimé reçoit le prix LEGO comme estimation. */
-let wishlistRetail = {};
+// Gardés sur l'appareil 3 jours : si Brickset ne répond pas, les derniers prix et dates restent affichés.
+const RETAIL_KEY = "briquotheque-retail", RETAIL_TTL = 3 * 86400000;
+const retailStore = (() => { try { return JSON.parse(localStorage.getItem(RETAIL_KEY) || "{}"); } catch (_) { return {}; } })();
+let wishlistRetail = Object.fromEntries(Object.entries(retailStore).map(([n, v]) => [n, v.d]));
+const retailFetched = new Set();
 async function loadWishlistRetailPrices() {
   if (!FEATURES.legoPrices) return;
-  const nums = [...new Set(allWishlist.map((w) => w.set_num).filter(Boolean))].filter((n) => !(n in wishlistRetail));
-  if (!nums.length) return;
-  try {
-    for (let i = 0; i < nums.length; i += 60) {
-      const res = await fetch(`/api/lego-prices?sets=${encodeURIComponent(nums.slice(i, i + 60).join(","))}`);
-      if (!res.ok) return;
-      const { prices } = await res.json();
-      nums.slice(i, i + 60).forEach((n) => { wishlistRetail[n] = prices?.[n] || null; });
-    }
-  } catch (_) { return; }
+  const now = Date.now();
+  const nums = [...new Set(allWishlist.map((w) => w.set_num).filter(Boolean))]
+    .filter((n) => !retailFetched.has(n) && !(retailStore[n] && now - retailStore[n].t < RETAIL_TTL));
+  if (nums.length) {
+    try {
+      for (let i = 0; i < nums.length; i += 60) {
+        const chunk = nums.slice(i, i + 60);
+        const res = await fetch(`/api/lego-prices?sets=${encodeURIComponent(chunk.join(","))}`);
+        if (!res.ok) break;
+        const { prices } = await res.json();
+        chunk.forEach((n) => { wishlistRetail[n] = prices?.[n] || null; retailStore[n] = { t: now, d: wishlistRetail[n] }; retailFetched.add(n); });
+      }
+      try { localStorage.setItem(RETAIL_KEY, JSON.stringify(retailStore)); } catch (_) {}
+    } catch (_) { /* on garde les données déjà connues */ }
+  }
   for (const item of allWishlist) {
     const retail = wishlistRetail[item.set_num]?.price;
     if (item.estimated_price == null && retail != null) {
@@ -4478,7 +4499,7 @@ initAuth();
   <div class="modal-panel" id="set-modal-panel"></div>
 </div>
 
-<script src="collector.js?v=11"></script>
+<script src="collector.js?v=12"></script>
 <script src="gallery.js?v=2"></script>
 
 </body>
