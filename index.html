@@ -567,7 +567,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
   @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
 </style>
-<link rel="stylesheet" href="interface.css?v=22">
+<link rel="stylesheet" href="interface.css?v=23">
 <link rel="stylesheet" href="collector.css?v=1">
 </head>
 <body>
@@ -2742,6 +2742,170 @@ document.getElementById("collection-theme-filter").addEventListener("change", re
 document.getElementById("collection-sort").addEventListener("change", renderCollection);
 
 /* ============================================================
+   6ter) STATS — graphiques d'évolution et récap annuel
+   Un set compte à sa date d'achat (sinon sa date d'ajout dans l'app), multiplié par sa quantité.
+   ============================================================ */
+const MONTHS_SHORT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+const statsCharts = (() => {
+  let sets = [], years = [], monthYear = null, recapYear = null;
+  const dateOf = (x) => new Date(x.purchase_date ? `${x.purchase_date}T12:00:00` : x.created_at);
+  const qty = (x) => x.quantity || 1;
+  const tip = () => {
+    let t = document.getElementById("chart-tip");
+    if (!t) { t = document.createElement("div"); t.id = "chart-tip"; t.className = "chart-tip"; t.setAttribute("role", "tooltip"); document.body.appendChild(t); }
+    return t;
+  };
+  const hideTip = () => { const t = document.getElementById("chart-tip"); if (t) t.hidden = true; };
+  function bindTips(root) {
+    root.querySelectorAll("[data-tip]").forEach((hit) => {
+      const show = (e) => {
+        const t = tip(); t.innerHTML = hit.dataset.tip; t.hidden = false;
+        const r = hit.getBoundingClientRect(), tw = t.offsetWidth, th = t.offsetHeight;
+        t.style.left = `${Math.min(innerWidth - tw - 8, Math.max(8, r.left + r.width / 2 - tw / 2))}px`;
+        t.style.top = `${Math.max(8, r.top - th - 8)}px`;
+        root.querySelectorAll(".is-hover").forEach((x) => x.classList.remove("is-hover"));
+        root.querySelectorAll(`[data-key="${hit.dataset.key}"]`).forEach((x) => x.classList.add("is-hover"));
+      };
+      hit.addEventListener("pointerenter", show);
+      hit.addEventListener("pointerdown", show);
+      hit.addEventListener("pointerleave", () => { hideTip(); root.querySelectorAll(".is-hover").forEach((x) => x.classList.remove("is-hover")); });
+    });
+  }
+  const niceMax = (v) => { if (v <= 4) return 4; const p = 10 ** Math.floor(Math.log10(v)); const n = Math.ceil(v / p * 2) / 2 * p; return n; };
+  // Barres verticales : un axe, grille légère, extrémités arrondies posées sur la ligne de base.
+  function bars(box, data, { label }) {
+    const W = Math.max(260, box.clientWidth), H = 190, L = 30, R = 6, T = 10, B = 26;
+    const max = niceMax(Math.max(1, ...data.map((d) => d.value)));
+    const n = data.length, slot = (W - L - R) / n, bw = Math.max(4, Math.min(34, slot * 0.62));
+    const y = (v) => T + (H - T - B) * (1 - v / max);
+    const ticks = [0, max / 2, max];
+    const every = Math.ceil(n / Math.floor((W - L - R) / 34));
+    let svg = `<svg width="${W}" height="${H}" role="img" aria-label="${escapeHtml(label)}">`;
+    ticks.forEach((t) => { svg += `<line class="ch-grid" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text class="ch-axis" x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${Math.round(t)}</text>`; });
+    data.forEach((d, i) => {
+      const cx = L + slot * i + slot / 2, h = (H - T - B) * (d.value / max);
+      if (d.value > 0) {
+        const x = cx - bw / 2, top = y(d.value), r = Math.min(4, bw / 2, h);
+        svg += `<path class="ch-bar" data-key="${i}" d="M${x},${H - B} V${top + r} Q${x},${top} ${x + r},${top} H${x + bw - r} Q${x + bw},${top} ${x + bw},${top + r} V${H - B} Z"/>`;
+      }
+      if (i % every === 0 || i === n - 1) svg += `<text class="ch-axis" x="${cx}" y="${H - 8}" text-anchor="middle">${escapeHtml(d.label)}</text>`;
+      svg += `<rect class="ch-hit" data-key="${i}" data-tip="${escapeHtml(d.tip)}" x="${L + slot * i}" y="${T}" width="${slot}" height="${H - T - B}"/>`;
+    });
+    svg += `<line class="ch-base" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/></svg>`;
+    box.innerHTML = svg; bindTips(box);
+  }
+  // Courbe + aire : total cumulé de sets en fin d'année.
+  function area(box, data, { label }) {
+    const W = Math.max(260, box.clientWidth), H = 190, L = 34, R = 24, T = 12, B = 26;
+    const max = niceMax(Math.max(1, ...data.map((d) => d.value)));
+    const n = data.length, x = (i) => (n === 1 ? (L + W - R) / 2 : L + (W - L - R) * i / (n - 1)), y = (v) => T + (H - T - B) * (1 - v / max);
+    const pts = data.map((d, i) => `${x(i)},${y(d.value)}`);
+    const every = Math.ceil(n / Math.floor((W - L - R) / 40));
+    let svg = `<svg width="${W}" height="${H}" role="img" aria-label="${escapeHtml(label)}"><defs><linearGradient id="ch-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="ch-fill-a"/><stop offset="1" class="ch-fill-b"/></linearGradient></defs>`;
+    [0, max / 2, max].forEach((t) => { svg += `<line class="ch-grid" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text class="ch-axis" x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${Math.round(t)}</text>`; });
+    if (n > 1) svg += `<path class="ch-area" d="M${x(0)},${H - B} L${pts.join(" L")} L${x(n - 1)},${H - B} Z"/><path class="ch-line" d="M${pts.join(" L")}"/>`;
+    data.forEach((d, i) => {
+      svg += `<circle class="ch-dot" data-key="${i}" cx="${x(i)}" cy="${y(d.value)}" r="4.5"/>`;
+      if (i % every === 0 || i === n - 1) svg += `<text class="ch-axis" x="${x(i)}" y="${H - 8}" text-anchor="middle">${d.label}</text>`;
+      const w = n === 1 ? 60 : (W - L - R) / (n - 1);
+      svg += `<rect class="ch-hit" data-key="${i}" data-tip="${escapeHtml(d.tip)}" x="${x(i) - w / 2}" y="${T}" width="${w}" height="${H - T - B}"/>`;
+    });
+    svg += `<line class="ch-base" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/></svg>`;
+    box.innerHTML = svg; bindTips(box);
+  }
+  const table = (head, rows) => `<details class="chart-table"><summary>Voir les données</summary><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></details>`;
+  const yearChips = (id, current) => `<div class="studio-chips chart-years" id="${id}">${years.slice().reverse().map((y) => `<button type="button" data-year="${y}" aria-pressed="${y === current}">${y}</button>`).join("")}</div>`;
+
+  function byYear() {
+    const m = new Map(years.map((y) => [y, { n: 0, spent: 0, pieces: 0 }]));
+    sets.forEach((x) => { const e = m.get(dateOf(x).getFullYear()); e.n += qty(x); e.spent += (Number(x.price_paid) || 0) * qty(x); e.pieces += (x.num_parts || 0) * qty(x); });
+    return m;
+  }
+  function draw() {
+    const evo = document.getElementById("stats-evolution");
+    if (!evo || !sets.length) return;
+    const ys = byYear();
+    let cum = 0, cumPieces = 0;
+    const cumData = years.map((y) => { cum += ys.get(y).n; cumPieces += ys.get(y).pieces; return { label: String(y), value: cum, tip: `<b>Fin ${y}</b><br>${cum} sets · ${cumPieces.toLocaleString("fr-FR")} pièces` }; });
+    const yearData = years.map((y) => { const e = ys.get(y); return { label: String(y), value: e.n, tip: `<b>${y}</b><br>${e.n} set${e.n > 1 ? "s" : ""} achetés${e.spent ? ` · ${eur(e.spent)}` : ""}` }; });
+    const months = Array.from({ length: 12 }, () => ({ n: 0, names: [] }));
+    sets.filter((x) => dateOf(x).getFullYear() === monthYear).forEach((x) => { const m = months[dateOf(x).getMonth()]; m.n += qty(x); m.names.push(x.name); });
+    const monthData = months.map((m, i) => ({ label: MONTHS_SHORT[i].replace(".", ""), value: m.n,
+      tip: `<b>${MONTHS_SHORT[i]} ${monthYear}</b><br>${m.n ? `${m.n} set${m.n > 1 ? "s" : ""} : ${m.names.slice(0, 3).map(escapeHtml).join(", ")}${m.names.length > 3 ? "…" : ""}` : "Aucun achat"}` }));
+    const best = yearData.reduce((a, b) => (b.value > a.value ? b : a), yearData[0]);
+    evo.innerHTML = `
+      <div class="chart-block">
+        <h3 class="chart-h">Ta collection au fil des ans</h3>
+        <p class="chart-sub">Nombre total de sets à la fin de chaque année.</p>
+        <div class="chart" id="ch-cumul"></div>
+        ${table(["Année", "Sets au total", "Achetés dans l'année"], years.map((y, i) => [y, cumData[i].value, ys.get(y).n]))}
+      </div>
+      <div class="chart-block">
+        <h3 class="chart-h">Achats par année</h3>
+        <p class="chart-sub">Ton année record : <b>${best.label}</b> avec ${best.value} set${best.value > 1 ? "s" : ""}.</p>
+        <div class="chart" id="ch-years"></div>
+        ${table(["Année", "Sets", "Dépensé"], years.map((y) => [y, ys.get(y).n, ys.get(y).spent ? eur(ys.get(y).spent) : "—"]))}
+      </div>
+      <div class="chart-block">
+        <h3 class="chart-h">Achats mois par mois</h3>
+        ${yearChips("ch-month-years", monthYear)}
+        <div class="chart" id="ch-months"></div>
+        ${table(["Mois", "Sets"], monthData.map((m, i) => [`${MONTHS_SHORT[i]} ${monthYear}`, m.value]))}
+      </div>`;
+    area(document.getElementById("ch-cumul"), cumData, { label: "Nombre total de sets à la fin de chaque année" });
+    bars(document.getElementById("ch-years"), yearData, { label: "Nombre de sets achetés par année" });
+    bars(document.getElementById("ch-months"), monthData, { label: `Nombre de sets achetés chaque mois en ${monthYear}` });
+    evo.querySelectorAll("#ch-month-years button").forEach((b) => b.addEventListener("click", () => { monthYear = Number(b.dataset.year); draw(); }));
+    drawRecap();
+  }
+  function drawRecap() {
+    const box = document.getElementById("stats-recap");
+    if (!box) return;
+    const list = sets.filter((x) => dateOf(x).getFullYear() === recapYear).sort((a, b) => dateOf(a) - dateOf(b));
+    const n = list.reduce((t, x) => t + qty(x), 0);
+    const pieces = list.reduce((t, x) => t + (x.num_parts || 0) * qty(x), 0);
+    const spent = list.reduce((t, x) => t + (Number(x.price_paid) || 0) * qty(x), 0);
+    const themes = {}; list.forEach((x) => { if (x.theme_name) themes[x.theme_name] = (themes[x.theme_name] || 0) + qty(x); });
+    const topTheme = Object.entries(themes).sort((a, b) => b[1] - a[1])[0];
+    const biggest = list.reduce((a, b) => (!a || (b.num_parts || 0) > (a.num_parts || 0) ? b : a), null);
+    const built = list.filter((x) => x.build_status !== "boite").length;
+    box.innerHTML = `
+      ${yearChips("recap-years", recapYear)}
+      <div class="recap-hero">
+        <p class="recap-kicker">TON ANNÉE ${recapYear}</p>
+        <p class="recap-big"><b>${n}</b> set${n > 1 ? "s" : ""} achetés</p>
+        <p class="recap-line">${pieces.toLocaleString("fr-FR")} pièces${spent ? ` · ${eur(spent)} dépensés` : ""}${n ? ` · ${built} déjà monté${built > 1 ? "s" : ""}` : ""}</p>
+      </div>
+      ${n ? `<div class="recap-facts">
+        ${topTheme ? `<div><small>Thème de l'année</small><b>${escapeHtml(topTheme[0])}</b><span>${topTheme[1]} set${topTheme[1] > 1 ? "s" : ""}</span></div>` : ""}
+        ${biggest ? `<div><small>Le plus gros</small><b>${escapeHtml(biggest.name)}</b><span>${(biggest.num_parts || 0).toLocaleString("fr-FR")} pièces</span></div>` : ""}
+      </div>
+      <h3 class="chart-h">Les sets de ${recapYear}</h3>
+      <div class="recap-list">${list.map((x) => `
+        <button type="button" class="recap-item" data-set="${x.id}" style="--tint:${sheetTintCache[x.img_url] || sheetTintFor(x)}">
+          <span class="recap-img">${x.img_url ? `<img src="${escapeHtml(x.img_url)}" alt="" loading="lazy">` : ""}</span>
+          <span class="recap-text"><strong>${escapeHtml(x.name)}</strong><span>${dateOf(x).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}${x.price_paid != null ? ` · ${eur(x.price_paid)}` : ""}</span></span>
+        </button>`).join("")}</div>` : `<p class="muted">Aucun set acheté en ${recapYear}.</p>`}`;
+    box.querySelectorAll("#recap-years button").forEach((b) => b.addEventListener("click", () => { recapYear = Number(b.dataset.year); drawRecap(); }));
+    box.querySelectorAll(".recap-item").forEach((b) => b.addEventListener("click", () => {
+      const item = sets.find((x) => x.id === b.dataset.set); if (item) openSetDetail(item);
+    }));
+  }
+  let resizeTimer = 0;
+  addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (!document.getElementById("view-stats")?.hidden) draw(); }, 150); });
+  return {
+    init(list) {
+      sets = list.filter((x) => !isNaN(dateOf(x)));
+      const found = [...new Set(sets.map((x) => dateOf(x).getFullYear()))].sort();
+      years = found.length ? Array.from({ length: found[found.length - 1] - found[0] + 1 }, (_, i) => found[0] + i) : [];
+      monthYear = years[years.length - 1]; recapYear = years[years.length - 1];
+      requestAnimationFrame(draw);
+    },
+    redraw() { hideTip(); requestAnimationFrame(draw); },
+  };
+})();
+
+/* ============================================================
    6bis) STATS
    ============================================================ */
 async function loadStats() {
@@ -2830,7 +2994,8 @@ async function loadStats() {
   // Historique d'acquisition (sets ajoutés par année)
   const acquisitionMap = {};
   sets.forEach((s) => {
-    const year = s.created_at ? new Date(s.created_at).getFullYear() : null;
+    const when = s.purchase_date ? `${s.purchase_date}T12:00:00` : s.created_at;
+    const year = when ? new Date(when).getFullYear() : null;
     if (!year) return;
     acquisitionMap[year] = (acquisitionMap[year] || 0) + (s.quantity || 0);
   });
@@ -2864,13 +3029,23 @@ async function loadStats() {
   const chevronSvg = `<svg class="panel-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
 
   el.innerHTML = `
-    <div class="stats-grid">
-      <div class="brick-stat brick-yellow"><div class="studs"><span class="stud"></span><span class="stud"></span><span class="stud"></span></div><span class="label">Sets possédés</span><span class="value">${totalSets}</span></div>
-      <div class="brick-stat brick-red"><div class="studs"><span class="stud"></span><span class="stud"></span><span class="stud"></span></div><span class="label">Pièces au total</span><span class="value">${totalPieces.toLocaleString("fr-FR")}</span></div>
-      <div class="brick-stat brick-blue"><div class="studs"><span class="stud"></span><span class="stud"></span><span class="stud"></span></div><span class="label">Valeur d'achat totale</span><span class="value">${totalPurchase.toFixed(2)} €</span></div>
-      <div class="brick-stat brick-green"><div class="studs"><span class="stud"></span><span class="stud"></span><span class="stud"></span></div><span class="label">Valeur estimée totale</span><span class="value">${totalEstimated.toFixed(2)} €</span></div>
+    <div class="stats-strip">
+      <div><small>Sets</small><b>${totalSets.toLocaleString("fr-FR")}</b></div>
+      <div><small>Pièces</small><b>${totalPieces.toLocaleString("fr-FR")}</b></div>
+      <div><small>Figurines</small><b>${minifigCount.toLocaleString("fr-FR")}</b></div>
     </div>
-
+    <div class="stats-strip stats-strip-2">
+      <div><small>Payé</small><b>${eur(totalPurchase)}</b></div>
+      <div><small>Valeur estimée</small><b>${eur(totalEstimated)}${deltaPct != null ? ` <em class="${delta >= 0 ? "up" : "down"}">${delta >= 0 ? "+" : ""}${Math.round(deltaPct)} %</em>` : ""}</b></div>
+    </div>
+    <nav class="sheet-tabs stats-tabs" role="tablist">
+      <button type="button" role="tab" data-tab="evolution" class="is-active">Évolution</button>
+      <button type="button" role="tab" data-tab="recap">Récap annuel</button>
+      <button type="button" role="tab" data-tab="details">Détails</button>
+    </nav>
+    <section class="stats-sec is-active" data-sec="evolution" id="stats-evolution"></section>
+    <section class="stats-sec" data-sec="recap" id="stats-recap"></section>
+    <section class="stats-sec stats-details" data-sec="details">
     <div class="panel">
       <h3 style="font-size:17px;">Plus ou moins-value</h3>
       <p style="font-size:28px;font-family:var(--font-heading);margin:0;" class="${deltaClassTotal}">
@@ -2985,7 +3160,14 @@ async function loadStats() {
       </div>
       <p class="muted" style="font-size:12px;">Minifigs enregistrées séparément : ${minifigCount}.</p>
     </details>
+    </section>
   `;
+  el.querySelectorAll(".stats-tabs button").forEach((b) => b.addEventListener("click", () => {
+    el.querySelectorAll(".stats-tabs button").forEach((x) => x.classList.toggle("is-active", x === b));
+    el.querySelectorAll(".stats-sec").forEach((sec) => sec.classList.toggle("is-active", sec.dataset.sec === b.dataset.tab));
+    statsCharts.redraw();
+  }));
+  statsCharts.init(sets);
   el.querySelectorAll(".btn-fill-value").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.getElementById("collection-search").value = btn.dataset.setnum;
