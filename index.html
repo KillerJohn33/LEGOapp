@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Ma Briquothèque" />
 <meta name="theme-color" content="#FFD000" />
 <title>Ma Briquothèque — Collection LEGO</title>
@@ -567,7 +567,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
   @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
 </style>
-<link rel="stylesheet" href="interface.css?v=35">
+<link rel="stylesheet" href="interface.css?v=36">
 <link rel="stylesheet" href="collector.css?v=1">
 </head>
 <body>
@@ -2588,27 +2588,6 @@ const bindScrollCaps = () => {
   };
   window.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onPage); } }, { passive: true });
   onPage();
-  const panel = document.getElementById("set-modal-panel");
-  if (!panel) return;
-  let sTick = false;
-  const onSheet = () => {
-    sTick = false;
-    const sheet = panel.querySelector(".sheet");
-    if (!sheet) return;
-    let sc = sheet.querySelector(".sheet-cap");
-    if (!sc) {
-      sc = document.createElement("div");
-      sc.className = "sheet-cap"; sc.setAttribute("aria-hidden", "true");
-      sc.innerHTML = `<div><span></span></div>`;
-      sc.querySelector("span").textContent = sheet.querySelector(".sheet-hero h2")?.textContent.trim() || "";
-      sheet.prepend(sc);
-    }
-    const y = panel.scrollTop;
-    const title = sheet.querySelector(".sheet-hero h2");
-    sheet.classList.toggle("is-scrolled", y > 6);
-    sheet.classList.toggle("show-cap-title", !!title && y > title.offsetTop + title.offsetHeight - 70);
-  };
-  panel.addEventListener("scroll", () => { if (!sTick) { sTick = true; requestAnimationFrame(onSheet); } }, { passive: true });
 };
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindScrollCaps); else bindScrollCaps();
 document.addEventListener("click", (e) => {
@@ -2636,23 +2615,9 @@ function appStatusColor() { return "#FFD000"; }
 // Règle de toujours : barre de statut iOS opaque (status-bar-style "default") teintée par un
 // theme-color jaune #FFD000 fixe. iOS ne suit pas les changements faits par le script (barre grise).
 function setStatusBarColor(color) {
-  // iOS teinte la barre de statut d'après l'élément fixe collé en haut de l'écran, et ne relit pas
-  // forcément une couleur modifiée : on remplace donc la bande (.ios-status-tint) par une neuve.
-  // Quand une fiche est ouverte, son calque (fixe, plein écran) prend aussi la couleur du set.
-  const c = color || "#FFD000";
-  const old = document.querySelector(".ios-status-tint");
-  const strip = document.createElement("div");
-  strip.className = "ios-status-tint";
-  strip.setAttribute("aria-hidden", "true");
-  strip.style.background = c;
-  if (old) old.replaceWith(strip); else document.body.prepend(strip);
-  const overlay = document.getElementById("set-modal-overlay");
-  if (!overlay) return;
-  if (c === "#FFD000") { overlay.style.backgroundColor = ""; return; }
-  // Après l'arrivée de la fiche, pour ne pas colorer tout l'écran pendant qu'elle glisse.
-  setTimeout(() => {
-    if (!overlay.hidden && !overlay.classList.contains("is-closing")) overlay.style.backgroundColor = c;
-  }, 260);
+  // Barre de statut transparente (comme Ma Bluraythèque) : sur les pages, la bande jaune fixe
+  // passe dessous ; fiche ouverte, la bande s'efface et la fiche défile sous la barre, d'un seul tenant.
+  document.documentElement.classList.toggle("sheet-open", !!color && color !== "#FFD000");
 }
 function applySheetTint(sheet, rgb) {
   const [r, g, b] = rgb.split(",").map(Number);

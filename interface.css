@@ -1192,3 +1192,29 @@ html[data-theme="dark"] .sheet-facts div:nth-child(1){--pc:#ff4a52}html[data-the
 .sheet-facts,.sheet-vals{border-radius:30px;position:relative}
 .sheet-facts::after,.sheet-vals::after{content:"";position:absolute;left:28px;right:28px;bottom:-1.5px;height:3px;border-radius:3px;background:linear-gradient(90deg,#E3000B 0 25%,#FFD000 25% 50%,#0B6CC8 50% 75%,#00A05A 75%)}
 .sheet-vals b em{font-size:11px;vertical-align:3px}
+
+/* Barre de statut transparente : fiche ouverte, la bande jaune s'efface et la fiche passe dessous */
+.ios-status-tint,.top-cap{transition:opacity .12s ease}
+html.sheet-open .ios-status-tint,html.sheet-open .top-cap{opacity:0;transition:opacity .12s ease .2s}
+.sheet-cap{display:none}
+
+/* =====================================================================
+   Stats : grandes cartes de graphiques. Plus de liseré : un en-tête plein
+   dans la couleur du graphique (comme les légendes des cartes de l'accueil),
+   le graphique sur fond blanc dessous.
+   ===================================================================== */
+#stats-evolution .chart-block,.chart-block{--c:#0B6CC8;gap:0;background:var(--surface);border-radius:26px;overflow:hidden;box-shadow:0 14px 28px -22px rgba(0,0,0,.45);border:1.5px solid color-mix(in srgb,var(--body-fg) 8%,transparent)}
+.chart-block:has(#ch-cumul){--c:#00A05A}.chart-block:has(#ch-years){--c:#E3000B}.chart-block:has(#ch-months){--c:#0B6CC8}
+html[data-theme="dark"] .chart-block:has(#ch-cumul){--c:#1f9a5f}html[data-theme="dark"] .chart-block:has(#ch-years){--c:#d42a33}html[data-theme="dark"] .chart-block:has(#ch-months){--c:#2f7fd0}
+.chart-block>.chart-h,.chart-block>.chart-sub,.chart-block>.chart-years{background:var(--c);color:#fff;margin:0}
+.chart-block>.chart-h{padding:18px 20px 2px;font-size:19px}
+.chart-block>.chart-sub{padding:2px 20px 16px;color:rgba(255,255,255,.85)}
+.chart-block>.chart-sub b{color:#fff}
+.chart-block>.chart-h:last-of-type+.chart-years,.chart-block>.chart-years{padding:10px 20px 16px}
+.chart-block>.chart-years button{background:rgba(255,255,255,.2);color:#fff;border:0}
+.chart-block>.chart-years button[aria-pressed="true"]{background:#fff;color:var(--c)}
+.chart-block>.chart{border:0;border-radius:0;background:var(--surface);min-height:200px;padding-top:14px}
+.chart-block>.chart-table{padding:4px 20px 14px}
+/* Petit rappel de couleur : la pastille avant le titre */
+.chart-block>.chart-h::before{content:"";display:inline-block;width:12px;height:12px;margin-right:9px;border-radius:4px;background:#fff;box-shadow:inset 0 -2px 0 rgba(0,0,0,.12);vertical-align:1px}
+html[data-theme="dark"] .chart-block>.chart-years button[aria-pressed="true"],html .chart-block>.chart-years button[aria-pressed="true"]{background:#fff;color:var(--c)}
