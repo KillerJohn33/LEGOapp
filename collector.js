@@ -201,6 +201,38 @@ async function restorePhotoData(backup,plan){
   return uploaded;
 }
 
+/* Sauvegarde automatique : une copie complète par semaine dans ton espace privé (8 dernières gardées).
+   Les photos restent dans le stockage ; la copie garde leurs références. */
+const AUTO_KEEP=8,AUTO_EVERY=7*86400000;
+async function listAutoBackups(){if(!currentUser)return [];const {data,error}=await sb.storage.from(BUCKET).list(`${currentUser.id}/backups`,{limit:100,sortBy:{column:'name',order:'desc'}});if(error)throw error;return (data||[]).filter(f=>f.name.endsWith('.json'));}
+async function runAutoBackup(force=false){
+  if(!currentUser||!navigator.onLine)return false;
+  const files=await listAutoBackups();const last=files[0]?.name.match(/(\d{4}-\d{2}-\d{2})/)?.[1];
+  if(!force&&last&&Date.now()-new Date(`${last}T12:00:00`)<AUTO_EVERY)return false;
+  const backup=await fullBackup(false);const day=new Date().toISOString().slice(0,10);
+  const {error}=await sb.storage.from(BUCKET).upload(`${currentUser.id}/backups/sauvegarde-${day}.json`,new Blob([JSON.stringify(backup)],{type:'application/json'}),{upsert:true,contentType:'application/json'});
+  if(error)throw error;
+  const extra=(await listAutoBackups()).slice(AUTO_KEEP).map(f=>`${currentUser.id}/backups/${f.name}`);if(extra.length)await sb.storage.from(BUCKET).remove(extra);
+  try{localStorage.setItem('briquotheque-last-backup',day);}catch{}
+  return true;
+}
+async function renderAutoBackups(){
+  const panel=document.getElementById('collector-backup-panel');if(!panel)return;
+  let box=document.getElementById('auto-backups');if(!box){box=document.createElement('div');box.id='auto-backups';box.className='auto-backups';panel.querySelector('h3').after(box);}
+  box.innerHTML='<p class="muted">Chargement des sauvegardes…</p>';
+  try{
+    const files=await listAutoBackups();
+    const fmt=n=>{const d=n.match(/(\d{4}-\d{2}-\d{2})/)?.[1];return d?new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):n;};
+    box.innerHTML=`<div class="auto-head"><div><b>Sauvegarde automatique chaque semaine</b><span class="muted">${files.length?`Dernière : ${fmt(files[0].name)}`:'Aucune sauvegarde pour le moment.'}</span></div><button type="button" class="btn btn-outline" id="auto-backup-now">Sauvegarder maintenant</button></div>
+      ${files.length?`<ul class="auto-list">${files.map(f=>`<li><span>${esc(fmt(f.name))}</span><button type="button" data-dl="${esc(f.name)}">Télécharger</button><button type="button" data-restore="${esc(f.name)}">Restaurer…</button></li>`).join('')}</ul>`:''}
+      <span class="collector-status" id="auto-backup-status"></span>`;
+    const status=box.querySelector('#auto-backup-status');
+    box.querySelector('#auto-backup-now').addEventListener('click',async e=>{e.currentTarget.disabled=true;message(status,'Sauvegarde en cours…');try{await runAutoBackup(true);await renderAutoBackups();}catch(error){message(status,migrationHint(error),true);e.currentTarget.disabled=false;}});
+    const fetchFile=async name=>{const {data,error}=await sb.storage.from(BUCKET).download(`${currentUser.id}/backups/${name}`);if(error)throw error;return data;};
+    box.querySelectorAll('[data-dl]').forEach(b=>b.addEventListener('click',async()=>{try{downloadBlob(await fetchFile(b.dataset.dl),`briqueotheque-${b.dataset.dl}`);}catch(error){message(status,migrationHint(error),true);}}));
+    box.querySelectorAll('[data-restore]').forEach(b=>b.addEventListener('click',async()=>{try{importBackup=M.normalize(JSON.parse(await (await fetchFile(b.dataset.restore)).text()));await prepareImport();document.getElementById('collector-import-preview').scrollIntoView({behavior:'smooth',block:'center'});}catch(error){message(status,migrationHint(error),true);}}));
+  }catch(error){box.innerHTML=`<p class="muted">${esc(migrationHint(error))}</p>`;}
+}
 function bindOptions(){
   const exportPanel=document.getElementById('collector-backup-panel'),button=document.createElement('button');button.type='button';button.className='btn btn-secondary';button.textContent='Exporter la sauvegarde complète';exportPanel.querySelector('.collector-actions').prepend(button);
   button.addEventListener('click',async()=>{button.disabled=true;try{const backup=await fullBackup(true);downloadBlob(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),`briqueotheque-sauvegarde-${todayStamp()}.json`);}catch(error){message(document.getElementById('collector-import-status'),migrationHint(error),true);}finally{button.disabled=false;}});
@@ -218,7 +250,7 @@ function installWrappers(){
   const originalWishDetail=openWishlistDetail;openWishlistDetail=item=>{originalWishDetail(item);renderWishlistPlan(item);};
   const originalDashboard=loadDashboard;loadDashboard=async()=>{if(!navigator.onLine&&await showOffline('dashboard'))return;await originalDashboard();await loadDocuments();applyDashboardPreferences();};
   for(const name of ['collection','minifigs','wishlist','stats']){const fnName='load'+name[0].toUpperCase()+name.slice(1),original=globalThis[fnName];if(typeof original==='function')globalThis[fnName]=async()=>{if(!navigator.onLine&&await showOffline(name))return;document.documentElement.classList.remove('offline-readonly');await original();if(name==='wishlist'){await loadDocuments();renderWishlistEnhancements();}};}
-  const originalShow=showView;showView=name=>{originalShow(name);if(name==='showcase')renderShowcase();if(name==='options')loadDocuments().then(()=>{populatePreferences();renderPurchaseHistory();});};
+  const originalShow=showView;showView=name=>{originalShow(name);if(name==='showcase')renderShowcase();if(name==='options')loadDocuments().then(()=>{populatePreferences();renderPurchaseHistory();renderAutoBackups();});};
 }
 function addEntrances(){
   views.push('showcase');const nav=document.querySelector('.nav');const button=document.createElement('button');button.className='nav-btn';button.dataset.view='showcase';button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V8h14v13M8 8V4h8v4"/><path d="M9 12h6v5H9z"/></svg><span>Mode vitrine</span>';button.addEventListener('click',()=>showView('showcase'));nav.insertBefore(button,nav.querySelector('.nav-add'));
@@ -230,6 +262,7 @@ async function bootstrap(){
   if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('/sw.js').catch(()=>{});
   window.addEventListener('online',()=>document.documentElement.classList.remove('offline-readonly'));
   await loadDocuments();populatePreferences();renderPurchaseHistory();
+  setTimeout(()=>runAutoBackup().catch(()=>{}),8000);
 }
 bootstrap();
 })();

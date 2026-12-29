@@ -567,7 +567,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
   @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
 </style>
-<link rel="stylesheet" href="interface.css?v=37">
+<link rel="stylesheet" href="interface.css?v=38">
 <link rel="stylesheet" href="collector.css?v=1">
 </head>
 <body>
@@ -738,8 +738,12 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
           <p class="muted">Recherche par numéro (ex: 75192) ou par nom via Rebrickable.</p>
         </div>
       </div>
+      <button type="button" class="scan-cta" id="add-scan-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>
+        <span><b>Scanner le code-barres</b><small>Vise la boîte : le set s'ajoute avec ses figurines</small></span>
+      </button>
       <form class="search-row" id="add-search-form">
-        <input type="text" id="add-search-input" placeholder="Numéro ou nom du set...">
+        <input type="text" id="add-search-input" placeholder="Numéro, nom ou code-barres du set...">
         <button type="submit" class="btn btn-secondary" id="add-search-btn">Rechercher</button>
       </form>
       <p class="error-text" id="add-search-error" hidden></p>
@@ -791,6 +795,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
           <h2>Liste de souhaits</h2>
           <p class="muted">Les sets que tu prévois d'acheter.</p>
         </div>
+        <button type="button" class="btn share-btn" id="wishlist-share-btn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Partager</button>
       </div>
       <div class="panel">
         <form class="search-row" id="wishlist-search-form">
@@ -1831,6 +1836,7 @@ async function loadDashboard() {
       ? `<div class="empty-state"><h3>Ta collection est vide</h3><p>Commence par ajouter ton premier set LEGO.</p><button class="btn btn-primary" data-goto="add">Ajouter un set</button></div>`
       : `<section class="g-boxes" data-pref="latest" aria-label="Derniers mouvements">${boxCard("bought", lastBought)}${boxCard("built", lastBuilt)}</section>`}
     <div id="dashboard-soon" data-pref="sets"></div>
+    <div id="dashboard-retiring"></div>
     <div id="dashboard-releases" class="dashboard-releases">
       <h3 class="section-highlight">Nouveautés du mois</h3>
       <div class="news-scroll">${'<div class="news-card release-skeleton" aria-hidden="true"></div>'.repeat(4)}</div>
@@ -1844,6 +1850,47 @@ async function loadDashboard() {
   });
   // Chargées après l'affichage du tableau de bord pour ne pas le ralentir.
   loadDashboardReleases(ownedSetNums, myThemes);
+  loadDashboardRetiring();
+  recordValueSnapshot(totalSets, totalPieces, totalPaid, totalValue);
+}
+
+/* Accueil : les sets de la liste de souhaits qui quittent bientôt les rayons LEGO. */
+async function loadDashboardRetiring() {
+  const box = document.getElementById("dashboard-retiring");
+  if (!box) return;
+  if (!allWishlist.length) {
+    const { data } = await sb.from("wishlist").select("*").order("priority", { ascending: true });
+    allWishlist = data || [];
+  }
+  await loadWishlistRetailPrices();
+  const list = allWishlist.map((w) => ({ w, r: retireInfo(w.set_num) })).filter((x) => x.r && x.r.soon)
+    .sort((a, b) => a.r.date.localeCompare(b.r.date));
+  if (!box.isConnected) return;
+  if (!list.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `
+    <section class="retiring">
+      <header><h3 class="section-highlight">Bientôt retirés</h3><span>${list.length} set${list.length > 1 ? "s" : ""} de ta liste</span></header>
+      <div class="retiring-list">${list.slice(0, 6).map(({ w, r }) => `
+        <button type="button" class="retiring-item" data-id="${w.id}">
+          <span class="retiring-img">${w.img_url ? `<img src="${escapeHtml(w.img_url)}" alt="" loading="lazy">` : ""}</span>
+          <span class="retiring-txt"><b>${escapeHtml(w.name)}</b><small>${r.label}${wishlistRetail[w.set_num]?.price != null ? ` · ${eur(wishlistRetail[w.set_num].price)}` : ""}</small></span>
+          <em class="${r.days <= 90 ? "is-urgent" : ""}">${r.days <= 1 ? "demain" : r.days < 60 ? `${r.days} j` : `${Math.round(r.days / 30)} mois`}</em>
+        </button>`).join("")}</div>
+    </section>`;
+  box.querySelectorAll(".retiring-item").forEach((b) => b.addEventListener("click", () => {
+    const item = allWishlist.find((w) => String(w.id) === b.dataset.id);
+    if (item) openWishlistDetail(item);
+  }));
+}
+
+/* Suivi de la valeur : un relevé par jour (paye, valeur estimée, sets, pièces). */
+async function recordValueSnapshot(sets, pieces, paid, value) {
+  if (!currentUser || !sets) return;
+  const day = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+  const key = `briquotheque-snap-${day}-${Math.round(value)}-${sets}`;
+  if (localStorage.getItem("briquotheque-last-snap") === key) return;
+  const { error } = await sb.from("value_snapshots").upsert({ user_id: currentUser.id, day, sets, pieces, paid: Math.round(paid * 100) / 100, value: Math.round(value * 100) / 100 });
+  if (!error) try { localStorage.setItem("briquotheque-last-snap", key); } catch (_) {}
 }
 
 /* Sorties LEGO (Brickset, via /api/lego-releases) : nouveautés du mois et sets annoncés.
@@ -2708,6 +2755,34 @@ function sampleSheetTint(sheet, url) {
   setMainColor(url).then((rgb) => { if (rgb && sheet.isConnected) applySheetTint(sheet, rgb); });
 }
 
+/* Notices de montage officielles (PDF LEGO via Brickset), mises en cache dans le navigateur. */
+const manualsCache = (() => { try { return JSON.parse(localStorage.getItem("briquotheque-manuals") || "{}"); } catch (_) { return {}; } })();
+async function loadSetManuals(setNum) {
+  const box = document.getElementById("set-sheet-manuals");
+  if (!box) return;
+  const legoUrl = `https://www.lego.com/fr-fr/service/building-instructions/${encodeURIComponent(String(setNum).replace(/-\d+$/, ""))}`;
+  const paint = (list) => {
+    if (!box.isConnected || box.dataset.set !== setNum) return;
+    const docs = (list || []).filter((d) => /\.pdf(\?|$)/i.test(d.url) || /lego\.com/.test(d.url));
+    box.innerHTML = `<h4>Notices de montage</h4>${docs.length
+      ? `<div class="manual-list">${docs.map((d, i) => `<a class="manual" href="${escapeHtml(d.url)}" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>
+          <span><b>${docs.length > 1 ? `Livret ${i + 1}` : "Notice"}</b><small>${escapeHtml(d.description || "PDF officiel LEGO")}</small></span></a>`).join("")}</div>`
+      : `<p class="muted">Pas de notice trouvée automatiquement.</p>`}
+      <a class="manual-more" href="${legoUrl}" target="_blank" rel="noopener noreferrer">Voir sur lego.com ↗</a>`;
+  };
+  if (manualsCache[setNum]) { paint(manualsCache[setNum]); return; }
+  box.innerHTML = `<h4>Notices de montage</h4><p class="muted">Recherche des notices…</p>`;
+  try {
+    const res = await fetch(`/api/lego-instructions?set=${encodeURIComponent(setNum)}`);
+    if (!res.ok) throw new Error();
+    const { instructions } = await res.json();
+    manualsCache[setNum] = instructions || [];
+    try { localStorage.setItem("briquotheque-manuals", JSON.stringify(manualsCache)); } catch (_) {}
+    paint(manualsCache[setNum]);
+  } catch (_) { paint([]); }
+}
+
 async function openSetDetail(item) {
   const setModalOverlay = document.getElementById("set-modal-overlay");
   const setModalPanel = document.getElementById("set-modal-panel");
@@ -2773,6 +2848,7 @@ async function openSetDetail(item) {
           ${kv("Quantité", item.quantity)}
           ${kv("Acheté le", item.purchase_date ? new Date(`${item.purchase_date}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "")}
           ${item.notes ? `<p class="sheet-notes">${escapeHtml(item.notes)}</p>` : ""}
+          <div class="sheet-manuals" id="set-sheet-manuals" data-set="${escapeHtml(item.set_num)}"></div>
           <div class="sheet-links">
             <a href="${brickLinkUrl(item.set_num)}" target="_blank" rel="noopener noreferrer">Prix sur BrickLink ↗</a>
             <a href="https://rebrickable.com/sets/${encodeURIComponent(item.set_num)}/" target="_blank" rel="noopener noreferrer">Rebrickable ↗</a>
@@ -2864,6 +2940,7 @@ async function openSetDetail(item) {
     openSetDetail(allSets.find((s) => s.id === item.id) || { ...item, ...patch });
   });
 
+  loadSetManuals(item.set_num);
   const figsEl = document.getElementById("set-modal-figs");
   const { data: figs, error } = await sb.from("minifigs").select("*").eq("owned_set_id", item.id);
   const countEl = document.getElementById("set-sheet-figcount");
@@ -2929,7 +3006,7 @@ document.getElementById("collection-sort").addEventListener("change", renderColl
    ============================================================ */
 const MONTHS_SHORT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const statsCharts = (() => {
-  let sets = [], years = [], monthYear = null, recapYear = null;
+  let sets = [], years = [], monthYear = null, recapYear = null, snaps = [];
   const dateOf = (x) => new Date(x.purchase_date ? `${x.purchase_date}T12:00:00` : x.created_at);
   const qty = (x) => x.quantity || 1;
   const tip = () => {
@@ -2977,18 +3054,19 @@ const statsCharts = (() => {
     box.innerHTML = svg; bindTips(box);
   }
   // Courbe + aire : total cumulé de sets en fin d'année.
-  function area(box, data, { label }) {
+  function area(box, data, { label, axis = (t) => Math.round(t), second = null }) {
     const W = Math.max(260, box.clientWidth), H = 190, L = 34, R = 24, T = 12, B = 26;
-    const max = niceMax(Math.max(1, ...data.map((d) => d.value)));
+    const max = niceMax(Math.max(1, ...data.map((d) => d.value), ...(second || [])));
     const n = data.length, x = (i) => (n === 1 ? (L + W - R) / 2 : L + (W - L - R) * i / (n - 1)), y = (v) => T + (H - T - B) * (1 - v / max);
     const pts = data.map((d, i) => `${x(i)},${y(d.value)}`);
     const every = Math.ceil(n / Math.floor((W - L - R) / 40));
     let svg = `<svg width="${W}" height="${H}" role="img" aria-label="${escapeHtml(label)}"><defs><linearGradient id="ch-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="ch-fill-a"/><stop offset="1" class="ch-fill-b"/></linearGradient></defs>`;
-    [0, max / 2, max].forEach((t) => { svg += `<line class="ch-grid" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text class="ch-axis" x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${Math.round(t)}</text>`; });
+    [0, max / 2, max].forEach((t) => { svg += `<line class="ch-grid" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text class="ch-axis" x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${axis(t)}</text>`; });
     if (n > 1) svg += `<path class="ch-area" d="M${x(0)},${H - B} L${pts.join(" L")} L${x(n - 1)},${H - B} Z"/><path class="ch-line" d="M${pts.join(" L")}"/>`;
+    if (second && n > 1) svg += `<path class="ch-line2" d="M${second.map((v, i) => `${x(i)},${y(v)}`).join(" L")}"/>`;
     data.forEach((d, i) => {
       svg += `<circle class="ch-dot" data-key="${i}" cx="${x(i)}" cy="${y(d.value)}" r="4.5"/>`;
-      if (i % every === 0 || i === n - 1) svg += `<text class="ch-axis" x="${x(i)}" y="${H - 8}" text-anchor="middle">${d.label}</text>`;
+      if ((i % every === 0 && n - 1 - i >= every / 2) || i === n - 1) svg += `<text class="ch-axis" x="${x(i)}" y="${H - 8}" text-anchor="middle">${d.label}</text>`;
       const w = n === 1 ? 60 : (W - L - R) / (n - 1);
       svg += `<rect class="ch-hit" data-key="${i}" data-tip="${escapeHtml(d.tip)}" x="${x(i) - w / 2}" y="${T}" width="${w}" height="${H - T - B}"/>`;
     });
@@ -3015,7 +3093,35 @@ const statsCharts = (() => {
     const monthData = months.map((m, i) => ({ label: MONTHS_SHORT[i].replace(".", ""), value: m.n,
       tip: `<b>${MONTHS_SHORT[i]} ${monthYear}</b><br>${m.n ? `${m.n} set${m.n > 1 ? "s" : ""} : ${m.names.slice(0, 3).map(escapeHtml).join(", ")}${m.names.length > 3 ? "…" : ""}` : "Aucun achat"}` }));
     const best = yearData.reduce((a, b) => (b.value > a.value ? b : a), yearData[0]);
+    // Valeur : mois par mois, valeur estimée des sets possédés à la fin du mois ; les relevés
+    // quotidiens enregistrés par l'app remplacent l'estimation pour les mois où il y en a.
+    const first = sets.reduce((m, x) => (dateOf(x) < m ? dateOf(x) : m), new Date());
+    const now = new Date();
+    const valueData = [], paidLine = [];
+    for (let d = new Date(first.getFullYear(), first.getMonth(), 1); d <= now; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+      const end = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59);
+      const owned = sets.filter((x) => dateOf(x) <= end);
+      let value = owned.reduce((t, x) => t + (Number(x.current_value ?? x.price_paid) || 0) * qty(x), 0);
+      let paid = owned.reduce((t, x) => t + (Number(x.price_paid) || 0) * qty(x), 0);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const snap = snaps.filter((p) => String(p.day).startsWith(key)).pop();
+      if (snap) { value = Number(snap.value); paid = Number(snap.paid); }
+      const label = `${MONTHS_SHORT[d.getMonth()].replace(".", "")} ${String(d.getFullYear()).slice(2)}`;
+      valueData.push({ label, value, tip: `<b>${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}</b><br>Valeur ${eur(value)}<br>Payé ${eur(paid)}${snap ? "" : "<br><i>estimation</i>"}` });
+      paidLine.push(paid);
+    }
+    const lastV = valueData[valueData.length - 1]?.value || 0, lastP = paidLine[paidLine.length - 1] || 0;
+    const prevIdx = Math.max(0, valueData.length - 13);
+    const yearAgo = valueData[prevIdx]?.value || 0;
+    const kEur = (t) => (t >= 1000 ? `${(t / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} k` : Math.round(t));
     evo.innerHTML = `
+      <div class="chart-block chart-value">
+        <h3 class="chart-h">Valeur de ta collection</h3>
+        <p class="chart-sub"><b>${eur(lastV)}</b> aujourd'hui pour ${eur(lastP)} payés${lastP ? ` · <b>${lastV >= lastP ? "+" : "−"}${Math.abs(Math.round((lastV - lastP) / lastP * 100))} %</b>` : ""}${valueData.length > 12 && yearAgo ? ` · ${lastV >= yearAgo ? "+" : "−"}${eur(Math.abs(lastV - yearAgo))} en un an` : ""}</p>
+        <div class="chart" id="ch-value"></div>
+        <p class="chart-legend"><span class="lg-value">Valeur estimée</span><span class="lg-paid">Payé</span></p>
+        ${table(["Mois", "Valeur", "Payé"], valueData.map((v, i) => [v.label, eur(v.value), eur(paidLine[i])]).reverse())}
+      </div>
       <div class="chart-block">
         <h3 class="chart-h">Ta collection au fil des ans</h3>
         <p class="chart-sub">Nombre total de sets à la fin de chaque année.</p>
@@ -3034,6 +3140,7 @@ const statsCharts = (() => {
         <div class="chart" id="ch-months"></div>
         ${table(["Mois", "Sets"], monthData.map((m, i) => [`${MONTHS_SHORT[i]} ${monthYear}`, m.value]))}
       </div>`;
+    area(document.getElementById("ch-value"), valueData, { label: "Valeur estimée de la collection, mois par mois", axis: kEur, second: paidLine });
     area(document.getElementById("ch-cumul"), cumData, { label: "Nombre total de sets à la fin de chaque année" });
     bars(document.getElementById("ch-years"), yearData, { label: "Nombre de sets achetés par année" });
     bars(document.getElementById("ch-months"), monthData, { label: `Nombre de sets achetés chaque mois en ${monthYear}` });
@@ -3076,7 +3183,8 @@ const statsCharts = (() => {
   let resizeTimer = 0;
   addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (!document.getElementById("view-stats")?.hidden) draw(); }, 150); });
   return {
-    init(list) {
+    init(list, snapshots) {
+      snaps = snapshots || [];
       sets = list.filter((x) => !isNaN(dateOf(x)));
       const found = [...new Set(sets.map((x) => dateOf(x).getFullYear()))].sort();
       years = found.length ? Array.from({ length: found[found.length - 1] - found[0] + 1 }, (_, i) => found[0] + i) : [];
@@ -3094,9 +3202,10 @@ async function loadStats() {
   const el = document.getElementById("stats-content");
   el.innerHTML = `<p class="muted">Chargement...</p>`;
 
-  const [setsRes, minifigsRes] = await Promise.all([
+  const [setsRes, minifigsRes, snapsRes] = await Promise.all([
     sb.from("owned_sets").select("*").order("name", { ascending: true }),
     sb.from("minifigs").select("id", { count: "exact", head: true }),
+    sb.from("value_snapshots").select("day,value,paid").order("day", { ascending: true }),
   ]);
 
   if (setsRes.error) {
@@ -3349,7 +3458,7 @@ async function loadStats() {
     el.querySelectorAll(".stats-sec").forEach((sec) => sec.classList.toggle("is-active", sec.dataset.sec === b.dataset.tab));
     statsCharts.redraw();
   }));
-  statsCharts.init(sets);
+  statsCharts.init(sets, snapsRes.error ? [] : snapsRes.data);
   el.querySelectorAll(".btn-fill-value").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.getElementById("collection-search").value = btn.dataset.setnum;
@@ -3495,10 +3604,90 @@ document.addEventListener("keydown", (e) => {
 let addSelectedSet = null;
 let addSetMinifigs = [];
 
+/* Scan du code-barres de la boîte : caméra arrière, lecture EAN/UPC (ZXing, chargé à la demande),
+   puis /api/lego-barcode retrouve le numéro du set et le formulaire d'ajout s'ouvre comme d'habitude. */
+let zxingLoad = null;
+function loadZXing() {
+  if (window.ZXingBrowser) return Promise.resolve();
+  zxingLoad = zxingLoad || new Promise((resolve, reject) => {
+    const sc = document.createElement("script");
+    sc.src = "vendor/zxing-browser.min.js"; sc.onload = resolve; sc.onerror = () => { zxingLoad = null; reject(new Error("Lecteur indisponible")); };
+    document.head.append(sc);
+  });
+  return zxingLoad;
+}
+
+async function addFromBarcode(code) {
+  const errorEl = document.getElementById("add-search-error");
+  const btn = document.getElementById("add-search-btn");
+  errorEl.hidden = true;
+  btn.disabled = true; btn.textContent = "Recherche...";
+  try {
+    const res = await fetch(`/api/lego-barcode?code=${encodeURIComponent(code)}`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.setNumber) throw new Error(data.error || "Aucun set trouvé pour ce code-barres.");
+    const set = await getSetByExactNumber(data.setNumber);
+    document.getElementById("add-search-input").value = String(set.set_num).replace(/-1$/, "");
+    document.getElementById("add-results").innerHTML = "";
+    await selectSetToAdd(set);
+  } catch (err) {
+    errorEl.textContent = `${err.message} Tape le numéro du set (sous le nom, sur la boîte).`;
+    errorEl.hidden = false;
+  } finally {
+    btn.disabled = false; btn.textContent = "Rechercher";
+  }
+}
+
+function openScanner() {
+  const ov = document.createElement("div");
+  ov.className = "scan-overlay";
+  ov.innerHTML = `
+    <video playsinline muted autoplay></video>
+    <div class="scan-frame" aria-hidden="true"><i></i></div>
+    <div class="scan-top"><button type="button" class="scan-close" aria-label="Fermer">✕</button></div>
+    <div class="scan-bottom">
+      <p class="scan-hint">Vise le code-barres de la boîte</p>
+      <label class="scan-photo">Prendre une photo à la place<input type="file" accept="image/*" capture="environment" hidden></label>
+    </div>`;
+  document.body.append(ov);
+  let controls = null, done = false;
+  const close = () => { done = true; try { controls?.stop(); } catch (_) {} ov.remove(); };
+  const found = (text) => {
+    if (done) return;
+    if (navigator.vibrate) navigator.vibrate(40);
+    close();
+    showView("add");
+    document.getElementById("add-search-input").value = text;
+    addFromBarcode(text);
+  };
+  ov.querySelector(".scan-close").addEventListener("click", close);
+  const hint = ov.querySelector(".scan-hint");
+  loadZXing().then(async () => {
+    const reader = new ZXingBrowser.BrowserMultiFormatReader();
+    ov.querySelector("input[type=file]").addEventListener("change", async (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const url = URL.createObjectURL(file);
+      try { found((await reader.decodeFromImageUrl(url)).getText()); }
+      catch (_) { hint.textContent = "Code-barres illisible sur la photo, réessaie plus près."; }
+      finally { URL.revokeObjectURL(url); }
+    });
+    try {
+      controls = await reader.decodeFromConstraints({ video: { facingMode: { ideal: "environment" } } }, ov.querySelector("video"), (result) => {
+        if (result) found(result.getText());
+      });
+      if (done) controls.stop();
+    } catch (_) {
+      hint.textContent = "Caméra indisponible : autorise l'accès à la caméra, ou prends une photo du code-barres.";
+    }
+  }).catch(() => { hint.textContent = "Lecteur de code-barres indisponible hors connexion."; });
+}
+document.getElementById("add-scan-btn").addEventListener("click", openScanner);
+
 document.getElementById("add-search-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const q = document.getElementById("add-search-input").value.trim();
   if (q.length < 2) return;
+  if (/^\d{12,13}$/.test(q)) { addFromBarcode(q); return; }
   const errorEl = document.getElementById("add-search-error");
   const btn = document.getElementById("add-search-btn");
   errorEl.hidden = true;
@@ -4014,6 +4203,18 @@ async function loadWishlistRetailPrices() {
 
 const wishlistPriorityLabels = { 1: "Haute", 2: "Moyenne", 3: "Basse" };
 
+/* Fin de vente LEGO (Brickset) : « bientôt retiré » dans les 12 mois, « plus vendu » une fois passée. */
+function retireInfo(setNum) {
+  const d = wishlistRetail[setNum]?.exitDate;
+  if (!d) return null;
+  const today = new Date().toISOString().slice(0, 10);
+  const when = new Date(`${d}T12:00:00`);
+  const month = when.toLocaleDateString("fr-FR", { month: "short", year: "numeric" });
+  if (d <= today) return { gone: true, date: d, label: "Plus vendu par LEGO" };
+  const days = Math.round((when - Date.now()) / 86400000);
+  return days <= 365 ? { soon: true, days, date: d, label: `Retrait ${month}` } : null;
+}
+
 function removeWishlistItem(item) {
   const removedIndex = allWishlist.findIndex((i) => i.id === item.id);
   allWishlist = allWishlist.filter((i) => i.id !== item.id);
@@ -4134,6 +4335,7 @@ function renderWishlist() {
       <img src="${escapeHtml(item.img_url || "")}" alt="" loading="lazy">
       <span class="wishlist-info">
         <span class="wishlist-name">${escapeHtml(item.name)}</span>
+        ${(() => { const r = retireInfo(item.set_num); return r ? `<span class="wish-retire${r.gone ? " is-gone" : ""}">${r.label}</span>` : ""; })()}
         <span class="meta-row">
           <span>${escapeHtml(String(item.set_num).replace(/-1$/, ""))}</span>
           ${item.theme_name ? `<span>${escapeHtml(item.theme_name)}</span>` : ""}
@@ -4155,6 +4357,52 @@ function renderWishlist() {
     row.addEventListener("click", () => openWishlistDetail(item));
   });
 }
+
+/* Partage de la liste de souhaits : un lien secret vers une page publique (liste.html) où les proches
+   réservent un cadeau. Les réservations restent invisibles ici pour garder la surprise. */
+async function openWishlistShare() {
+  const overlay = document.getElementById("set-modal-overlay");
+  const panel = document.getElementById("set-modal-panel");
+  overlay.classList.remove("is-closing", "is-sheet");
+  panel.style.transform = "";
+  overlay.hidden = false;
+  panel.innerHTML = `<button type="button" class="modal-close" id="set-modal-close" aria-label="Fermer">✕</button><div class="share-box"><p class="muted">Préparation du lien…</p></div>`;
+  document.getElementById("set-modal-close").addEventListener("click", closeSetModal);
+  const box = panel.querySelector(".share-box");
+  let { data: share, error } = await sb.from("wishlist_shares").select("*").maybeSingle();
+  if (!error && !share) ({ data: share, error } = await sb.from("wishlist_shares").insert({ user_id: currentUser.id }).select().single());
+  if (error || !share) { box.innerHTML = `<p class="error-text">Impossible de créer le lien : ${escapeHtml(error?.message || "erreur inconnue")}</p>`; return; }
+  const url = `${location.origin}/liste.html?t=${share.token}`;
+  box.innerHTML = `
+    <div class="share-hero"><span>🎁</span><h2>Partager ma liste</h2><p>Tes proches voient ta liste et réservent un cadeau d'un toucher. Tu ne sais pas qui a pris quoi : la surprise reste entière.</p></div>
+    <label class="field">Ton prénom (affiché en haut de la liste)<input type="text" id="share-name" maxlength="40" value="${escapeHtml(share.display_name || "")}" placeholder="Ex. Jean"></label>
+    <div class="share-link"><input type="text" readonly value="${escapeHtml(url)}" aria-label="Lien de la liste"><button type="button" class="btn btn-outline" id="share-copy">Copier</button></div>
+    <button type="button" class="btn btn-primary share-send" id="share-send">Envoyer le lien</button>
+    <button type="button" class="share-reset" id="share-reset">Créer un nouveau lien (l'ancien ne marchera plus)</button>
+    <p class="collector-status" id="share-status"></p>`;
+  const status = box.querySelector("#share-status");
+  const saveName = async () => {
+    const name = box.querySelector("#share-name").value.trim() || null;
+    if (name !== (share.display_name || null)) { await sb.from("wishlist_shares").update({ display_name: name }).eq("user_id", currentUser.id); share.display_name = name; }
+  };
+  box.querySelector("#share-name").addEventListener("change", saveName);
+  box.querySelector("#share-copy").addEventListener("click", async () => {
+    await saveName();
+    try { await navigator.clipboard.writeText(url); status.textContent = "Lien copié."; } catch (_) { box.querySelector(".share-link input").select(); status.textContent = "Sélectionne le lien pour le copier."; }
+  });
+  box.querySelector("#share-send").addEventListener("click", async () => {
+    await saveName();
+    const text = `${share.display_name ? `La liste LEGO de ${share.display_name}` : "Ma liste de souhaits LEGO"} 🎁`;
+    if (navigator.share) { try { await navigator.share({ title: text, text, url }); } catch (_) {} }
+    else { try { await navigator.clipboard.writeText(url); status.textContent = "Lien copié."; } catch (_) {} }
+  });
+  box.querySelector("#share-reset").addEventListener("click", async () => {
+    if (!confirm("Créer un nouveau lien ? L'ancien lien ne fonctionnera plus.")) return;
+    await sb.from("wishlist_shares").delete().eq("user_id", currentUser.id);
+    openWishlistShare();
+  });
+}
+document.getElementById("wishlist-share-btn").addEventListener("click", openWishlistShare);
 
 document.getElementById("wishlist-search-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -4203,7 +4451,7 @@ initAuth();
   <div class="modal-panel" id="set-modal-panel"></div>
 </div>
 
-<script src="collector.js?v=10"></script>
+<script src="collector.js?v=11"></script>
 
 </body>
 </html>

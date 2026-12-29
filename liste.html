@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#FFD000" />
+<meta name="robots" content="noindex" />
+<title>Liste de souhaits LEGO</title>
+<link rel="icon" href="favicon-square.svg?v=4" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=Sora:wght@700;800&display=swap" />
+<style>
+  :root{--yellow:#FFD000;--red:#E3000B;--green:#00A05A;--ink:#1C1B19;--bg:#FFF8E1;--surface:#fff;--muted:#6b6558;--border:#ece3c8}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+  header{background:var(--yellow);padding:calc(22px + env(safe-area-inset-top)) 22px 64px;border-radius:0 0 28px 28px}
+  .brand{display:flex;align-items:center;gap:10px;font-family:Sora,sans-serif;font-weight:800;font-size:15px}
+  .brand img{width:34px;height:34px;border-radius:9px}
+  h1{font-family:Sora,sans-serif;font-weight:800;font-size:clamp(26px,7vw,36px);letter-spacing:-.03em;margin:18px 0 6px;line-height:1.1}
+  header p{margin:0;color:rgba(28,27,25,.72);font-size:15px}
+  main{max-width:720px;margin:-44px auto 0;padding:0 16px calc(40px + env(safe-area-inset-bottom))}
+  .who{display:flex;gap:10px;align-items:center;padding:14px 16px;border-radius:24px;background:var(--surface);box-shadow:0 14px 28px -22px rgba(0,0,0,.45);border:1.5px solid rgba(28,27,25,.08)}
+  .who label{flex:1;font-size:13px;font-weight:700;color:var(--muted)}
+  .who input{display:block;width:100%;margin-top:4px;border:0;border-bottom:2px solid var(--border);padding:6px 0;font:inherit;font-size:16px;color:var(--ink);background:none;outline:none}
+  .who input:focus{border-color:var(--red)}
+  .list{display:grid;gap:12px;margin-top:18px}
+  .item{display:flex;gap:14px;align-items:center;padding:12px;border-radius:22px;background:var(--surface);border:1px solid var(--border)}
+  .item.is-taken{opacity:.55}
+  .img{width:84px;height:84px;flex:none;border-radius:16px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--border)}
+  .img img{width:100%;height:100%;object-fit:contain;padding:6px}
+  .txt{flex:1;min-width:0}
+  .txt h2{margin:0;font-size:15.5px;line-height:1.25}
+  .meta{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+  .price{margin:6px 0 0;font-weight:800;font-size:15px}
+  .tag{display:inline-block;margin-top:6px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;background:#e3000b1a;color:var(--red)}
+  .act{flex:none}
+  button{font:inherit;cursor:pointer}
+  .give{border:0;border-radius:14px;padding:10px 14px;background:var(--green);color:#fff;font-weight:800;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
+  .mine{border:0;border-radius:14px;padding:10px 12px;background:var(--ink);color:#fff;font-weight:700;font-size:13px}
+  .taken{font-size:12.5px;font-weight:800;color:var(--muted)}
+  .msg{text-align:center;color:var(--muted);padding:40px 10px}
+  .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  footer{margin-top:26px;text-align:center;font-size:12.5px;color:var(--muted)}
+  @media(max-width:420px){.item{align-items:flex-start;flex-wrap:wrap}.act{width:100%}.act button{width:100%}.img{width:72px;height:72px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="lego-logo-square.png" alt="">Ma Briquothèque</div>
+  <h1 id="title">Liste de souhaits</h1>
+  <p>Choisis un set à offrir : il sera marqué comme réservé pour les autres, sans que le destinataire le sache.</p>
+</header>
+<main>
+  <div class="who"><label for="me">Ton prénom (pour réserver)<input id="me" maxlength="40" autocomplete="given-name" placeholder="Ex. Marie"></label></div>
+  <div class="list" id="list"><p class="msg">Chargement…</p></div>
+  <footer>Les prix sont indicatifs (prix public LEGO).</footer>
+</main>
+<script src="vendor/supabase.js"></script>
+<script>
+const sb = supabase.createClient("https://cspvxvagpyxahvdgafnk.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNzcHZ4dmFncHl4YWh2ZGdhZm5rIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkzMTE2OTMsImV4cCI6MjEwNDg4NzY5M30.BB1MMEZmEaXiwMcAcYYxFk15ZzUcAGNOrIpEwLVkEIo", { auth: { persistSession: false } });
+const token = new URLSearchParams(location.search).get("t") || "";
+const listEl = document.getElementById("list"), meEl = document.getElementById("me");
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const eur = (n) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(n);
+const MINE_KEY = `briquotheque-gifts-${token}`;
+let mine = new Set(JSON.parse(localStorage.getItem(MINE_KEY) || "[]"));
+meEl.value = localStorage.getItem("briquotheque-gift-name") || "";
+meEl.addEventListener("change", () => localStorage.setItem("briquotheque-gift-name", meEl.value.trim()));
+const toast = (t) => { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 2600); };
+const PRIO = { 1: "Très envie", 2: "", 3: "" };
+
+async function load() {
+  if (!token) { listEl.innerHTML = `<p class="msg">Ce lien est incomplet.</p>`; return; }
+  const { data, error } = await sb.rpc("get_shared_wishlist", { p_token: token });
+  if (error) { listEl.innerHTML = `<p class="msg">La liste est indisponible pour le moment.</p>`; return; }
+  if (!data) { listEl.innerHTML = `<p class="msg">Ce lien n'est plus valable. Demande le nouveau lien à la personne qui te l'a envoyé.</p>`; return; }
+  if (data.name) { document.getElementById("title").textContent = `La liste LEGO de ${data.name}`; document.title = `La liste LEGO de ${data.name}`; }
+  const items = data.items || [];
+  if (!items.length) { listEl.innerHTML = `<p class="msg">La liste est vide pour le moment.</p>`; return; }
+  listEl.innerHTML = items.map((it) => {
+    const isMine = mine.has(it.id);
+    const act = isMine ? `<button class="mine" data-cancel="${it.id}">Je l'offre ✓ · Annuler</button>`
+      : it.reserved ? `<span class="taken">Déjà réservé</span>`
+      : `<button class="give" data-give="${it.id}">Je l'offre</button>`;
+    return `<article class="item${it.reserved && !isMine ? " is-taken" : ""}">
+      <div class="img">${it.img_url ? `<img src="${esc(it.img_url)}" alt="" loading="lazy">` : ""}</div>
+      <div class="txt"><h2>${esc(it.name)}</h2>
+        <p class="meta">${esc(String(it.set_num).replace(/-1$/, ""))}${it.theme_name ? ` · ${esc(it.theme_name)}` : ""}${it.num_parts ? ` · ${Number(it.num_parts).toLocaleString("fr-FR")} pièces` : ""}</p>
+        ${it.estimated_price != null ? `<p class="price">${eur(it.estimated_price)}</p>` : ""}
+        ${PRIO[it.priority] ? `<span class="tag">${PRIO[it.priority]}</span>` : ""}
+      </div>
+      <div class="act">${act}</div>
+    </article>`;
+  }).join("");
+}
+
+listEl.addEventListener("click", async (e) => {
+  const give = e.target.closest("[data-give]"), cancel = e.target.closest("[data-cancel]");
+  if (!give && !cancel) return;
+  const name = meEl.value.trim();
+  if (!name) { meEl.focus(); toast("Indique ton prénom pour réserver."); return; }
+  localStorage.setItem("briquotheque-gift-name", name);
+  const id = (give || cancel).dataset.give || (give || cancel).dataset.cancel;
+  (give || cancel).disabled = true;
+  const { data, error } = await sb.rpc("reserve_wishlist_gift", { p_token: token, p_item: id, p_name: name, p_cancel: !!cancel });
+  if (error) toast("Réservation impossible pour le moment.");
+  else if (cancel) { mine.delete(id); toast(data ? "Réservation annulée." : "Réservation introuvable à ce prénom."); }
+  else if (data) { mine.add(id); toast("C'est noté, merci ! 🎁"); }
+  else toast("Quelqu'un vient de le réserver.");
+  localStorage.setItem(MINE_KEY, JSON.stringify([...mine]));
+  load();
+});
+load();
+</script>
+</body>
+</html>

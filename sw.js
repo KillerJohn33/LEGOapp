@@ -1,6 +1,6 @@
 /* Shell only: never cache authenticated API calls or signed photo URLs. */
-const CACHE='briquotheque-shell-v40';
-const SHELL=['/','/index.html','/interface.css?v=37','/collector.css?v=1','/collector-model.js?v=1','/collector.js?v=10','/vendor/supabase.js','/manifest.webmanifest','/favicon-square.svg?v=4','/apple-touch-icon-v4.png','/app-icon-512.png?v=4','/lego-logo-square.png'];
+const CACHE='briquotheque-shell-v41';
+const SHELL=['/','/index.html','/interface.css?v=38','/collector.css?v=1','/collector-model.js?v=1','/collector.js?v=11','/vendor/supabase.js','/manifest.webmanifest','/favicon-square.svg?v=4','/apple-touch-icon-v4.png','/app-icon-512.png?v=4','/lego-logo-square.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL))));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
   for(const name of await caches.keys())if(name.startsWith('briquotheque-shell-')&&name!==CACHE)await caches.delete(name);
