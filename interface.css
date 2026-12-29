@@ -974,3 +974,10 @@ html[data-theme="dark"] #ch-cumul{--c:#2fc27d}html[data-theme="dark"] #ch-years{
 .recap-hero{box-shadow:inset 0 -5px 0 rgba(0,0,0,.12)}
 @media(max-width:420px){.stats-strip{gap:8px}.stats-strip div{padding:11px 10px}.stats-strip b{font-size:16px}}
 .g-box-band span:last-child{white-space:normal}
+
+/* Barre de statut iOS jaune : iOS 26 teinte la barre d'après l'élément fixe collé en haut de
+   l'écran (avant, c'était la barre de titre jaune « sticky »). Cette bande jaune fixe joue ce rôle. */
+.ios-status-tint{display:none}
+@media(max-width:799px){
+  .ios-status-tint{display:block;position:fixed;top:0;left:0;right:0;height:max(6px,env(safe-area-inset-top,0px));background:#FFD000;z-index:9000;pointer-events:none}
+}
