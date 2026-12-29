@@ -45,20 +45,34 @@
     return (p) => urls.get(p)?.url || '';
   }
 
-  async function resize(file, max, quality) {
-    if (!/^image\//.test(file.type)) throw Error('Choisis une image.');
-    let source, w, h, cleanup = () => {};
-    if ('createImageBitmap' in window) { source = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file)); w = source.width; h = source.height; cleanup = () => source.close && source.close(); }
-    else {
-      const url = URL.createObjectURL(file);
-      source = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(Error('Lecture de la photo impossible.')); i.src = url; });
-      w = source.naturalWidth; h = source.naturalHeight; cleanup = () => URL.revokeObjectURL(url);
+  // Décode la photo une seule fois (createImageBitmap, sinon <img>), puis produit grand format et miniature.
+  async function decode(file) {
+    if (file.type && !/^image\//.test(file.type)) throw Error('Ce fichier n\'est pas une image.');
+    if ('createImageBitmap' in window) {
+      try { const bmp = await createImageBitmap(file); return { src: bmp, w: bmp.width, h: bmp.height, done: () => bmp.close && bmp.close() }; } catch (_) { /* on essaie avec <img> */ }
     }
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(Error('Format de photo non pris en charge. Choisis une photo JPEG ou PNG.')); i.src = url; });
+      if (img.decode) await img.decode().catch(() => {});
+      return { src: img, w: img.naturalWidth, h: img.naturalHeight, done: () => URL.revokeObjectURL(url) };
+    } catch (e) { URL.revokeObjectURL(url); throw e; }
+  }
+  function toJpeg(src, w, h, max, quality) {
     const scale = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
-    c.width = Math.round(w * scale); c.height = Math.round(h * scale);
-    c.getContext('2d').drawImage(source, 0, 0, c.width, c.height); cleanup();
-    const blob = await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(Error('Compression impossible.'))), 'image/jpeg', quality));
-    return { blob, width: c.width, height: c.height };
+    c.width = Math.max(1, Math.round(w * scale)); c.height = Math.max(1, Math.round(h * scale));
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(src, 0, 0, c.width, c.height);
+    return new Promise((res, rej) => c.toBlob((b) => (b ? res({ blob: b, width: c.width, height: c.height, canvas: c }) : rej(Error('Compression de la photo impossible.'))), 'image/jpeg', quality));
+  }
+  async function prepare(file) {
+    const d = await decode(file);
+    try {
+      const big = await toJpeg(d.src, d.w, d.h, 2000, 0.85);
+      const small = await toJpeg(big.canvas, big.width, big.height, 520, 0.8);
+      big.canvas.width = big.canvas.height = 0; small.canvas.width = small.canvas.height = 0;
+      return { big, small };
+    } finally { d.done(); }
   }
 
   /* ---------- Accueil : bandeau ---------- */
@@ -177,10 +191,21 @@
   }
 
   /* ---------- Ajout / modification ---------- */
+  // Le champ fichier reste attaché à la page : sinon Safari (iPhone) peut ignorer la photo choisie.
   function pickFiles() {
-    const input = document.createElement('input');
-    input.type = 'file'; input.accept = 'image/*'; input.multiple = true;
-    input.addEventListener('change', () => { if (input.files.length) openEditor([...input.files], null); });
+    let input = document.getElementById('ph-file-input');
+    if (!input) {
+      input = document.createElement('input');
+      input.type = 'file'; input.accept = 'image/*'; input.multiple = true; input.id = 'ph-file-input';
+      input.style.cssText = 'position:fixed;left:-9999px;width:1px;height:1px;opacity:0';
+      input.setAttribute('aria-hidden', 'true'); input.tabIndex = -1;
+      input.addEventListener('change', () => {
+        const files = [...input.files];
+        input.value = '';
+        if (files.length) openEditor(files, null);
+      });
+      document.body.append(input);
+    }
     input.click();
   }
 
@@ -237,10 +262,11 @@
             btn.textContent = files.length > 1 ? `Envoi ${i + 1}/${files.length}…` : 'Envoi…';
             const id = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}${i}`;
             const path = `${currentUser.id}/gallery/${id}.jpg`;
-            const [big, small] = await Promise.all([resize(files[i], 2000, 0.85), resize(files[i], 520, 0.8)]);
+            const { big, small } = await prepare(files[i]);
             const up = await sb.storage.from(BUCKET).upload(path, big.blob, { contentType: 'image/jpeg' });
             if (up.error) throw up.error;
-            await sb.storage.from(BUCKET).upload(path.replace(/\.jpg$/, '_t.jpg'), small.blob, { contentType: 'image/jpeg' });
+            const upT = await sb.storage.from(BUCKET).upload(path.replace(/\.jpg$/, '_t.jpg'), small.blob, { contentType: 'image/jpeg' });
+            if (upT.error) { await sb.storage.from(BUCKET).remove([path]); throw upT.error; }
             const { error } = await sb.from('collection_photos').insert({ ...fields, user_id: currentUser.id, path, width: big.width, height: big.height });
             if (error) { await sb.storage.from(BUCKET).remove([path, path.replace(/\.jpg$/, '_t.jpg')]); throw error; }
           }
