@@ -918,3 +918,24 @@ html .g-band .view-switcher button.active{background:#fff;color:var(--ink)}
 .g-box-band{flex:1}
 #view-collection .g-band .page-header .coll-add,html[data-theme="dark"] #view-collection .g-band .page-header .coll-add{background:var(--yellow);color:var(--ink)}
 #collection-content .cards-grid .meta-row .card-theme{display:none}
+
+/* Pavé du haut en jaune (accueil, collection), barre de statut assortie, logo LEGO à côté du titre */
+.g-hero,.g-band{background:var(--yellow);color:var(--ink)}
+.g-logo{width:40px;height:40px;border-radius:9px;background:none;box-shadow:0 2px 0 rgba(0,0,0,.18);object-fit:cover}
+.g-icon-btn{background:rgba(28,27,25,.1);color:var(--ink)}
+.g-hero .g-total{color:var(--ink)}
+.g-value b{background:var(--ink)}
+.g-value b.up{color:#5fd39a}.g-value b.down{color:#ff8a8f}
+.g-tile.t-red{background:var(--red);color:#fff}
+.g-band .page-header h2{color:var(--ink)}
+.g-band .page-header p.muted{color:rgba(28,27,25,.7)}
+#view-collection .g-band .page-header .coll-add,html[data-theme="dark"] #view-collection .g-band .page-header .coll-add{background:var(--red);color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.g-band .btn:not(.coll-add){background:rgba(28,27,25,.1);color:var(--ink)}
+.g-band .view-switcher{background:rgba(28,27,25,.1)}
+.g-band .view-switcher button{color:rgba(28,27,25,.7)}
+.g-band .studio-chips button{background:rgba(28,27,25,.1);color:var(--ink)}
+.g-band .studio-chips button[aria-pressed="true"],html[data-theme="dark"] .g-band .studio-chips button[aria-pressed="true"]{background:var(--red);color:#fff}
+@media(max-width:799px){
+  .g-band .page-header .mobile-filter-toggle{background:rgba(28,27,25,.1);color:var(--ink)}
+  .g-band .page-header .mobile-filter-toggle[aria-expanded="true"]{background:var(--ink);color:#fff}
+}

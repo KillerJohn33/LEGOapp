@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="Ma Briquothèque" />
-<meta name="theme-color" content="#E3000B" />
+<meta name="theme-color" content="#FFD000" />
 <title>Ma Briquothèque — Collection LEGO</title>
 <link rel="icon" type="image/svg+xml" href="favicon-square.svg?v=3">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-square-32.png?v=3">
@@ -19,7 +19,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="collector-model.js?v=1"></script>
 <script>
-try { const t = localStorage.getItem("briquotheque-theme") || "dark"; const eff = t === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : t; document.documentElement.setAttribute("data-theme", eff); document.querySelector('meta[name="theme-color"]').setAttribute("content", "#E3000B"); } catch (_) {}
+try { const t = localStorage.getItem("briquotheque-theme") || "dark"; const eff = t === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : t; document.documentElement.setAttribute("data-theme", eff); document.querySelector('meta[name="theme-color"]').setAttribute("content", "#FFD000"); } catch (_) {}
 </script>
 <script>
 /* Comportement d'app native : iOS ignore user-scalable=no, on bloque donc le pincement ici. */
@@ -567,7 +567,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
   @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
 </style>
-<link rel="stylesheet" href="interface.css?v=25">
+<link rel="stylesheet" href="interface.css?v=26">
 <link rel="stylesheet" href="collector.css?v=1">
 </head>
 <body>
@@ -655,7 +655,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
     <section class="view" id="view-dashboard">
       <div class="page-header g-hero">
         <div class="g-hero-top">
-          <div class="g-brand"><span class="g-logo"><svg viewBox="0 0 60 44" aria-hidden="true"><rect x="4" y="12" width="52" height="30" rx="6" fill="#E3000B"/><rect x="12" y="4" width="14" height="11" rx="3.5" fill="#FF4A52"/><rect x="34" y="4" width="14" height="11" rx="3.5" fill="#FF4A52"/></svg></span><span>Ma Briquothèque</span></div>
+          <div class="g-brand"><img class="g-logo" src="lego-logo-square.png" alt="LEGO" width="40" height="40"><span>Ma Briquothèque</span></div>
           <button type="button" class="g-icon-btn" id="studio-search" aria-label="Rechercher">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           </button>
@@ -1815,7 +1815,7 @@ async function loadDashboard() {
 
   el.innerHTML = `
     <div class="g-tiles" data-pref="summary">
-      <div class="g-tile t-yellow"><b>${totalPieces.toLocaleString("fr-FR")}</b><span>PIÈCES</span></div>
+      <div class="g-tile t-red"><b>${totalPieces.toLocaleString("fr-FR")}</b><span>PIÈCES</span></div>
       <div class="g-tile t-blue"><b>${minifigCount.toLocaleString("fr-FR")}</b><span>FIGURINES</span></div>
       <button type="button" class="g-tile t-green" data-goto-boxed><b>${boxedCount}</b><span>À MONTER</span></button>
     </div>
@@ -2517,7 +2517,7 @@ const APP_THEME_COLOR = "#FFD000";
 // Studio : sur téléphone, la barre de statut prend la couleur du fond de page (plus de bandeau jaune).
 function appStatusColor() {
   const v = typeof views !== "undefined" ? views.find((x) => !document.getElementById(`view-${x}`)?.hidden) : null;
-  if (v === "dashboard" || v === "collection") return "#E3000B";
+  if (v === "dashboard" || v === "collection") return "#FFD000";
   return document.documentElement.getAttribute("data-theme") === "dark" ? "#141519" : "#FFF8E1";
 }
 function setStatusBarColor(color) {
