@@ -7,7 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="Ma Briquothèque" />
-<meta name="theme-color" content="#FFD000" />
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#0F1724" media="(prefers-color-scheme: dark)" />
 <title>Ma Briquothèque — Collection LEGO</title>
 <link rel="icon" type="image/svg+xml" href="favicon-square.svg?v=4">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-square-32.png?v=4">
@@ -567,7 +568,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
   @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
 </style>
-<link rel="stylesheet" href="interface.css?v=40">
+<link rel="stylesheet" href="interface.css?v=43">
 <link rel="stylesheet" href="collector.css?v=1">
 </head>
 <body>
@@ -2559,12 +2560,14 @@ function closeSetModal() {
   const panel = document.getElementById("set-modal-panel");
   setStatusBarColor(appStatusColor());
   const finish = () => {
+    // Une autre fiche a pu être ouverte entre-temps : ne pas l'effacer.
+    if (!overlay.hidden && !overlay.classList.contains("is-closing")) return;
     overlay.hidden = true;
     overlay.classList.remove("is-sheet", "is-closing");
     panel.style.transform = "";
     panel.innerHTML = "";
   };
-  if (overlay.hidden || !overlay.classList.contains("is-sheet") || matchMedia("(prefers-reduced-motion: reduce)").matches) { finish(); return; }
+  if (overlay.hidden || !overlay.classList.contains("is-sheet") || matchMedia("(prefers-reduced-motion: reduce)").matches) { overlay.classList.add("is-closing"); finish(); return; }
   overlay.classList.add("is-closing");
   panel.addEventListener("animationend", finish, { once: true });
   setTimeout(finish, 320); // filet de sécurité si l'animation ne se déclenche pas
@@ -2669,16 +2672,16 @@ function sheetTintFor(item) {
   return SHEET_TINTS[h % SHEET_TINTS.length];
 }
 // Barre de statut iOS (theme-color) : couleur de la fiche ouverte, jaune de l'app sinon.
-const APP_THEME_COLOR = "#FFD000";
+const APP_THEME_COLOR = "#FFFFFF";
 // Studio : sur téléphone, la barre de statut prend la couleur du fond de page (plus de bandeau jaune).
-function appStatusColor() { return "#FFD000"; }
+function appStatusColor() { return document.documentElement.getAttribute("data-theme") === "dark" ? "#0F1724" : "#FFFFFF"; }
 // Règle de toujours : barre de statut iOS opaque (status-bar-style "default") teintée par un
 // theme-color jaune #FFD000 fixe. iOS ne suit pas les changements faits par le script (barre grise).
 function setStatusBarColor(color) {
   // iOS teinte la barre de statut d'après l'élément fixe collé en haut de l'écran, et ne relit pas
   // forcément une couleur modifiée : on remplace donc la bande (.ios-status-tint) par une neuve.
   // Quand une fiche est ouverte, son calque (fixe, plein écran) prend aussi la couleur du set.
-  const c = color || "#FFD000";
+  const c = color || appStatusColor();
   const old = document.querySelector(".ios-status-tint");
   const strip = document.createElement("div");
   strip.className = "ios-status-tint";
@@ -2687,7 +2690,7 @@ function setStatusBarColor(color) {
   if (old) old.replaceWith(strip); else document.body.prepend(strip);
   const overlay = document.getElementById("set-modal-overlay");
   if (!overlay) return;
-  if (c === "#FFD000") { overlay.style.backgroundColor = ""; return; }
+  if (c === appStatusColor()) { overlay.style.backgroundColor = ""; return; }
   // Après l'arrivée de la fiche, pour ne pas colorer tout l'écran pendant qu'elle glisse.
   setTimeout(() => {
     if (!overlay.hidden && !overlay.classList.contains("is-closing")) overlay.style.backgroundColor = c;
@@ -3478,6 +3481,7 @@ async function loadStats() {
 function openBoxedSetsModal(boxedSets) {
   const overlay = document.getElementById("set-modal-overlay");
   const panel = document.getElementById("set-modal-panel");
+  overlay.classList.remove("is-closing");
   overlay.hidden = false;
   panel.innerHTML = `
     <button type="button" class="modal-close" id="set-modal-close" aria-label="Fermer">✕</button>
@@ -3508,6 +3512,7 @@ let globalSearchTimer = null;
 function openGlobalSearch() {
   const overlay = document.getElementById("set-modal-overlay");
   const panel = document.getElementById("set-modal-panel");
+  overlay.classList.remove("is-closing");
   overlay.hidden = false;
   panel.innerHTML = `
     <button type="button" class="modal-close" id="set-modal-close" aria-label="Fermer">✕</button>

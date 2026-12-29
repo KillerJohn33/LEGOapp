@@ -47,8 +47,10 @@ input[type=checkbox]{accent-color:var(--yellow-strong)}
 
 /* ---------- 3. Boutons : jaune à plat pour les actions ---------- */
 .btn{min-height:44px;border-radius:12px;padding:10px 18px;font-weight:600;box-shadow:none;transform:none}
-.btn:not(.btn-danger-outline){background:var(--yellow);color:var(--ink);border:1px solid transparent}
-.btn:not(.btn-danger-outline):hover:not(:disabled){background:var(--yellow-strong);transform:none;box-shadow:none}
+.btn:not(.btn-danger-outline){background:var(--accent,var(--yellow));color:var(--accent-fg,var(--ink));border:1px solid transparent}
+.btn.btn-outline:not(.btn-danger-outline){background:var(--surface);color:var(--body-fg);border-color:var(--border)}
+.btn:not(.btn-danger-outline):hover:not(:disabled){filter:brightness(1.06);transform:none;box-shadow:none}
+.btn.btn-outline:not(.btn-danger-outline):hover:not(:disabled){background:var(--surface-strong)}
 .btn:not(:disabled):active{transform:scale(.97)}
 .btn-danger-outline{background:transparent;color:var(--brick);border:1px solid color-mix(in srgb,var(--brick) 40%,transparent)}
 .btn-danger-outline:hover{background:var(--brick);color:#fff}
@@ -797,7 +799,7 @@ html[data-theme="dark"] .recap-img{background:#fff}
    Proposition G « Boîte LEGO » : en-tête rouge, pavés de couleur, sets présentés comme leurs boîtes
    ===================================================================== */
 :root{--g-cream:#FFF8E1}
-html[data-theme="light"] body{background:var(--g-cream)}
+html[data-theme="light"] body{background:var(--bg)}
 html[data-theme="light"]{--bg:#FFF8E1}
 .g-hero,.g-band{background:var(--red);color:#fff;border-radius:26px;border:0}
 .g-hero{display:block;padding:20px 24px 58px}
@@ -1390,3 +1392,89 @@ html.ph-open,html.ph-open body{overflow:hidden}
 .sheet-photos{margin:0 0 18px}
 .sheet-photos h4{margin:0 0 8px;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 @media(max-width:760px){#view-collection .page-header>div:nth-child(2)>.btn.coll-photos{flex:0 0 auto;font-size:0;gap:0;padding:0 12px}#view-collection .page-header .coll-photos svg{width:20px;height:20px}}
+
+/* =====================================================================
+   Ambiances : « Blanc & rouge LEGO » (clair) et « Nuit & jaune » (sombre).
+   Un fond uni partout (haut des pages compris), cartes et capsules dans une
+   teinte douce, la couleur forte réservée aux boutons, filtres actifs et barre.
+   ===================================================================== */
+:root,html[data-theme="light"]{
+  --bg:#FFFFFF;--surface:#F4F3F1;--surface-strong:#E9E7E3;--input-bg:#F4F3F1;--border:rgba(28,27,25,.08);
+  --accent:#E3000B;--accent-fg:#FFFFFF;--accent-ink:#E3000B;--app-ink:#1C1B19;
+  --card-shadow:0 1px 2px rgba(28,27,25,.05),0 10px 24px -18px rgba(28,27,25,.35);
+}
+html[data-theme="dark"]{
+  --bg:#0F1724;--surface:#1A2434;--surface-strong:#243046;--input-bg:#1A2434;--border:rgba(255,255,255,.08);
+  --muted:#9AA6B8;--body-fg:#F3F2EE;--yellow-soft:#2E2A14;
+  --accent:#FFD000;--accent-fg:#1C1B19;--accent-ink:#FFD000;--app-ink:#F3F2EE;--card-shadow:none;
+}
+html,body{background:var(--bg)}
+.ios-status-tint{background:var(--bg)}
+/* Haut des pages : même couleur que le fond */
+html .g-hero,html .g-band,html .g-solo,html[data-theme="dark"] .g-hero,html[data-theme="dark"] .g-band{background:var(--bg)!important;color:var(--app-ink)!important}
+.g-hero h1,.g-hero h2,.g-band h2,.g-hero>p,.g-band p,.g-band .muted,.g-hero .muted{color:var(--app-ink)!important}
+.g-band .muted,.g-hero .muted{opacity:.7}
+.top-cap{background:var(--bg)!important;color:var(--app-ink)!important;box-shadow:0 1px 0 var(--border)!important}
+/* Cartes, capsules, vignettes */
+.g-tiles,.stats-strip,.wishlist-budget .budget-summary,.recap-facts,.pill-stats,.panel,.chart-block,#wishlist-content,
+.ph-empty,.ph-add,.fig-card,.g-box,.g-box-band,#collection-content .cards-grid .card,#collection-content .cards-grid .card-body,.retiring li>button,.retiring a{
+  background:var(--surface)!important;border-color:transparent!important;box-shadow:var(--card-shadow)!important}
+.g-box-band,.g-box-band strong,.g-box-band span,#collection-content .cards-grid .card-body,#collection-content .cards-grid .card-body h3{color:var(--app-ink)!important}
+#collection-content .cards-grid .card-body .muted,.g-box-band span:last-child{color:var(--muted)!important;opacity:1}
+.g-box-band .g-label{color:var(--accent-ink)!important}
+.g-box.is-empty .g-box-art{background:var(--surface-strong)!important}
+.g-box-art{background:#fff}
+/* Pastilles de statut sur les cartes */
+#collection-content .cards-grid .card-body [class*="status"],#collection-content .cards-grid .card-body .badge{box-shadow:none}
+html[data-theme="dark"] #collection-content .cards-grid .card-body .is-built,html[data-theme="dark"] #collection-content .cards-grid .card-body [data-status="expose"]{background:#2FC27D!important;color:#0F1724!important}
+/* Boutons et filtres */
+.btn-primary,.g-solo .btn,.g-band .btn,.g-band .btn.coll-add,html #view-collection .g-band .page-header .coll-add,.g-band .mobile-filter-toggle,.g-solo .mobile-filter-toggle,.scan-cta,.share-send,.ph-add-btn,.ph-save,.wish-buy,
+html .g-band .studio-chips button[aria-pressed="true"],html .studio-chips button[aria-pressed="true"],html[data-theme="dark"] .g-band .studio-chips button[aria-pressed="true"]{
+  background:var(--accent)!important;color:var(--accent-fg)!important;border:0!important;box-shadow:none!important}
+html #view-wishlist .g-solo .btn.share-btn,#wishlist-share-btn{background:var(--surface)!important;color:var(--app-ink)!important;box-shadow:none!important}
+html .g-band .studio-chips button:not([aria-pressed="true"]),html .studio-chips button:not([aria-pressed="true"]){background:var(--surface)!important;color:var(--app-ink)!important;border:0!important}
+html .g-band .studio-search,.studio-search{background:var(--surface)!important;border:0!important;box-shadow:none!important;color:var(--muted)!important}
+html .g-band .view-switcher{background:var(--surface)!important}
+html .g-band .view-switcher button{color:var(--app-ink)!important}
+html .g-band .view-switcher button.active{background:var(--accent)!important;color:var(--accent-fg)!important}
+.g-hero .icon-btn,.g-hero button:not(.btn-primary):not(.g-box){background:var(--surface)!important;color:var(--app-ink)!important}
+.section-highlight::after{background:var(--accent)!important}
+.btn-primary:hover{filter:brightness(1.06)}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)!important}
+/* Barre de navigation */
+@media(max-width:900px){
+  html .mobile-bottom-nav{background:var(--accent)!important;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 10px 30px -12px rgba(0,0,0,.45)!important}
+  html .mobile-bottom-nav .mobile-nav-btn{color:var(--accent-fg)!important;opacity:.85}
+  html .mobile-bottom-nav .mobile-nav-btn.active{color:var(--accent-ink)!important;opacity:1}
+  html[data-theme="dark"] .mobile-bottom-nav .mobile-nav-btn.active{color:#1C1B19!important}
+  html .mobile-bottom-nav .nav-ind{background:#fff!important;box-shadow:0 2px 8px rgba(0,0,0,.18)!important}
+}
+/* Fiches : corps sur le fond de page */
+.modal-overlay.is-sheet .modal-panel{background:var(--bg)}
+.sheet-kv,.sheet-tabs{border-color:var(--border)}
+/* Thème sombre : quelques textes à garder lisibles */
+html[data-theme="dark"] .chart-block .ch-axis{fill:var(--muted)}
+html[data-theme="dark"] .chart-block .ch-grid{stroke:rgba(255,255,255,.08)}
+html[data-theme="dark"] .ph-gal-top{background:var(--bg);color:var(--app-ink)}
+html .ph-gal-top{background:var(--bg);color:var(--app-ink);box-shadow:0 1px 0 var(--border)}
+html .ph-count{color:var(--muted)}
+html .ph-x{background:var(--surface);color:var(--app-ink)}
+html .ph-viewer .ph-x{background:rgba(255,255,255,.14);color:#fff}
+
+html .btn-secondary{background:var(--accent);color:var(--accent-fg);box-shadow:none}
+html .btn-outline{border-color:var(--border);color:var(--app-ink)}
+html[data-theme="dark"] .wish-retire{background:rgba(255,107,114,.16);color:#ff8f94}
+/* Cartes de la collection : textes et actions lisibles sur la teinte douce */
+#collection-content .cards-grid .meta-row,#collection-content .cards-grid .card-foot-theme{color:var(--muted)!important}
+#collection-content .cards-grid .card-actions .btn-details,#collection-content .cards-grid .card-actions .btn-edit{background:var(--surface-strong)!important;color:var(--app-ink)!important}
+#collection-content .cards-grid .card-actions .btn-danger-outline{background:color-mix(in srgb,#E3000B 10%,transparent)!important;color:#C8000A!important}
+html[data-theme="dark"] #collection-content .cards-grid .card-actions .btn-danger-outline{color:#ff8a8f!important}
+html:not([data-theme="dark"]) #collection-content .cards-grid .state-chip.built{background:#E4F5EC;color:#007a45}
+/* Barre latérale (ordinateur) : même fond que la page, élément actif dans la couleur forte */
+.sidebar{background:var(--surface)!important;color:var(--app-ink)}
+.sidebar h1,.nav button{color:var(--app-ink)}
+.nav button:hover:not(.active){background:color-mix(in srgb,var(--app-ink) 7%,transparent);color:var(--app-ink)}
+.nav button.active{background:var(--accent);color:var(--accent-fg)}
+.nav .nav-add,html[data-theme="dark"] .nav .nav-add{background:var(--bg)!important;color:var(--app-ink)!important}
+.sidebar .global-search-trigger{background:var(--bg);color:var(--muted)}
+.sidebar .global-search-trigger:hover{background:var(--surface-strong)}
