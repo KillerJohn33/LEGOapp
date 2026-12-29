@@ -930,3 +930,9 @@ html .g-band .view-switcher button.active{background:#fff;color:var(--ink)}
 }
 
 body{min-height:100vh;min-height:100dvh}
+
+/* Collection : fond de vignette neutre et discret, pièces à côté de l'état */
+#collection-content .cards-grid .card-img{background:radial-gradient(60% 60% at 50% 50%,#fff 0,#f4f2ec 70%,#ebe8e0 100%)}
+html[data-theme="dark"] #collection-content .cards-grid .card-img{background:radial-gradient(60% 60% at 50% 50%,#f1efea 0,#dcd9d2 70%,#cfccc4 100%)}
+#collection-content .cards-grid .card-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card-pcs{font-size:11.5px;font-weight:700;opacity:.7;white-space:nowrap}

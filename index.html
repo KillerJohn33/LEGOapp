@@ -567,7 +567,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
   @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
 </style>
-<link rel="stylesheet" href="interface.css?v=27">
+<link rel="stylesheet" href="interface.css?v=28">
 <link rel="stylesheet" href="collector.css?v=1">
 </head>
 <body>
@@ -2240,7 +2240,6 @@ function renderCollection() {
   }
   el.innerHTML = body;
   attachCollectionEvents();
-  tintCollectionCards(el);
 }
 
 // Couleur principale de chaque set sur sa vignette (calculée une fois, puis mémorisée sur l'appareil).
@@ -2265,8 +2264,6 @@ function setCardHtml(item) {
     <div class="card-img">
       <input type="checkbox" class="card-select" data-id="${item.id}" ${selectedSetIds.has(item.id) ? "checked" : ""} title="Sélectionner">
       ${item.build_status === "boite" ? `<span class="boxed-badge">📦 En boîte</span>` : ""}
-      <span class="g-num">${escapeHtml(String(item.set_num).replace(/-1$/, ""))}</span>
-      ${item.num_parts ? `<span class="g-pcs">${Number(item.num_parts).toLocaleString("fr-FR")} pcs</span>` : ""}
       ${item.img_url ? `<img src="${escapeHtml(item.img_url)}" alt="${escapeHtml(item.name)}">` : `<span class="muted" style="font-size:13px;">Pas d'image</span>`}
     </div>
     <div class="card-body">
@@ -2286,7 +2283,7 @@ function setCardHtml(item) {
       </div>
       <div class="card-foot">
         <span class="card-foot-theme">${escapeHtml(item.theme_name || String(item.set_num).replace(/-1$/, ""))}</span>
-        ${item.build_status === "boite" ? `<span class="state-chip boxed">À monter</span>` : `<span class="state-chip built">Monté</span>`}
+        ${item.build_status === "boite" ? `<span class="state-chip boxed">À monter</span>` : `<span class="state-chip built">Monté</span>`}${item.num_parts ? `<span class="card-pcs">${Number(item.num_parts).toLocaleString("fr-FR")} pcs</span>` : ""}
       </div>
       <div class="view-mode">
         <div class="detail-row card-detail-row">
