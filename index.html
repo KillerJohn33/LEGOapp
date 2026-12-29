@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="Ma Briquothèque" />
-<meta name="theme-color" content="#F7F5EF" />
+<meta name="theme-color" content="#E3000B" />
 <title>Ma Briquothèque — Collection LEGO</title>
 <link rel="icon" type="image/svg+xml" href="favicon-square.svg?v=3">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-square-32.png?v=3">
@@ -19,7 +19,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="collector-model.js?v=1"></script>
 <script>
-try { const t = localStorage.getItem("briquotheque-theme") || "dark"; const eff = t === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : t; document.documentElement.setAttribute("data-theme", eff); document.querySelector('meta[name="theme-color"]').setAttribute("content", eff === "dark" ? "#141519" : "#F7F5EF"); } catch (_) {}
+try { const t = localStorage.getItem("briquotheque-theme") || "dark"; const eff = t === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : t; document.documentElement.setAttribute("data-theme", eff); document.querySelector('meta[name="theme-color"]').setAttribute("content", "#E3000B"); } catch (_) {}
 </script>
 <script>
 /* Comportement d'app native : iOS ignore user-scalable=no, on bloque donc le pincement ici. */
@@ -567,7 +567,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
   @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
 </style>
-<link rel="stylesheet" href="interface.css?v=24">
+<link rel="stylesheet" href="interface.css?v=25">
 <link rel="stylesheet" href="collector.css?v=1">
 </head>
 <body>
@@ -653,20 +653,22 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
     <!-- ===================== DASHBOARD ===================== -->
     <section class="view" id="view-dashboard">
-      <div class="page-header studio-head">
-        <div>
-          <p class="studio-date" id="studio-date"></p>
-          <h2>Ta collection<br>en un coup d'œil</h2>
+      <div class="page-header g-hero">
+        <div class="g-hero-top">
+          <div class="g-brand"><span class="g-logo"><svg viewBox="0 0 60 44" aria-hidden="true"><rect x="4" y="12" width="52" height="30" rx="6" fill="#E3000B"/><rect x="12" y="4" width="14" height="11" rx="3.5" fill="#FF4A52"/><rect x="34" y="4" width="14" height="11" rx="3.5" fill="#FF4A52"/></svg></span><span>Ma Briquothèque</span></div>
+          <button type="button" class="g-icon-btn" id="studio-search" aria-label="Rechercher">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </button>
         </div>
-        <button type="button" class="studio-icon-btn" id="studio-search" aria-label="Rechercher">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        </button>
+        <h2 class="g-total" id="g-total">&nbsp;</h2>
+        <p class="g-value" id="g-value"></p>
       </div>
       <div id="dashboard-content"><p class="muted">Chargement...</p></div>
     </section>
 
     <!-- ===================== COLLECTION ===================== -->
     <section class="view" id="view-collection" hidden>
+      <div class="g-band">
       <div class="page-header">
         <div>
           <h2>Collection</h2>
@@ -685,10 +687,11 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
         <input type="search" id="collection-search" placeholder="Rechercher par nom ou numéro" aria-label="Rechercher dans la collection">
       </label>
       <div class="studio-chips" id="collection-chips" role="group" aria-label="Affichage">
-        <button type="button" data-chip="theme" aria-pressed="true">Par thème</button>
-        <button type="button" data-chip="recent" aria-pressed="false">Récents</button>
+        <button type="button" data-chip="all" aria-pressed="true">Tous <span></span></button>
         <button type="button" data-chip="boite" aria-pressed="false">À monter <span></span></button>
+        <button type="button" data-chip="theme" aria-pressed="false">Par thème</button>
         <button type="button" data-chip="showcase" class="chip-showcase">Vitrine</button>
+      </div>
       </div>
       <div class="search-row">
         <select id="collection-theme-filter"></select>
@@ -1632,6 +1635,7 @@ function showView(name) {
   if (name === "wishlist") loadWishlist();
   if (name === "options") renderOptionsView();
   if (window.syncNavInd) requestAnimationFrame(() => window.syncNavInd(true));
+  if (document.getElementById("set-modal-overlay")?.hidden !== false) setStatusBarColor(appStatusColor());
 }
 document.querySelectorAll(".nav-btn, .mobile-nav-btn").forEach((btn) => {
   btn.addEventListener("click", () => openNavView(btn.dataset.view));
@@ -1776,80 +1780,59 @@ async function loadDashboard() {
   const ownedSetNums = new Set(sets.map((s) => s.set_num));
   const myThemes = Array.from(new Set(sets.map((s) => s.theme_name).filter(Boolean)));
 
-  document.getElementById("studio-date").textContent =
-    new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).toUpperCase();
-
   const fmtDay = (d) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
   const daysAgo = (d) => Math.max(0, Math.round((Date.now() - new Date(d)) / 86400000));
-  const ago = (d) => { const n = daysAgo(d); return n === 0 ? "aujourd'hui" : n === 1 ? "hier" : `il y a ${n} jours`; };
+  const ago = (d) => { const n = daysAgo(d); return n === 0 ? "aujourd'hui" : n === 1 ? "hier" : `il y a ${n} j`; };
+  const gain = totalValue - totalPaid;
+  const gainPct = totalPaid ? Math.round((gain / totalPaid) * 100) : null;
+  document.getElementById("g-total").textContent = `${totalSets} set${totalSets > 1 ? "s" : ""}`;
+  document.getElementById("g-value").innerHTML = `Valeur estimée ${eur(totalValue)}${gainPct != null ? ` · <b class="${gain >= 0 ? "up" : "down"}">${gain >= 0 ? "+" : "−"}${Math.abs(gainPct)} %</b>` : ""}`;
 
-  // Dernier set acheté (date d'achat, sinon date d'ajout) et dernier set monté (date de montage).
+  // Dernier set acheté (date d'achat, sinon date d'ajout) et dernier set monté (date de montage),
+  // présentés comme leur boîte : numéro dans le coin, pièces, bandeau noir.
   const byBought = sets.slice().sort((x, y) => String(y.purchase_date || y.created_at || "").localeCompare(String(x.purchase_date || x.created_at || "")));
   const lastBought = byBought[0];
   const lastBuilt = sets.filter((x) => x.built_at && x.build_status !== "boite").sort((x, y) => String(y.built_at).localeCompare(String(x.built_at)))[0];
-  const moveCard = (kind, item) => {
+  const boxCard = (kind, item) => {
+    const label = kind === "bought" ? "DERNIER ACHAT" : "DERNIER MONTÉ";
     if (!item) {
-      return `<div class="studio-move is-empty"><span class="studio-move-label">${kind === "bought" ? "Acheté" : "Monté"}</span>
-        <p>${kind === "bought" ? "Ajoute un set pour le voir ici." : "Marque un set comme monté : il apparaîtra ici."}</p></div>`;
+      return `<div class="g-box is-empty"><span class="g-box-art"><span class="g-num">?</span></span>
+        <span class="g-box-band"><span class="g-label">${label}</span><strong>Pas encore de set</strong><span>Marque un set « monté » : il apparaîtra ici.</span></span></div>`;
     }
     const date = kind === "bought" ? (item.purchase_date || item.created_at) : item.built_at;
-    const line = kind === "bought"
-      ? `${fmtDay(date)}${item.price_paid != null ? ` · ${eur(item.price_paid)}` : ""}`
-      : `${fmtDay(date)} · ${ago(date)}`;
-    return `<button type="button" class="studio-move" data-set="${item.id}" style="--tint:${sheetTintCache[item.img_url] || sheetTintFor(item)}">
-      <span class="studio-move-img">${item.img_url ? `<img src="${escapeHtml(item.img_url)}" alt="">` : ""}
-        <span class="studio-move-label">${kind === "bought"
-          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Acheté'
-          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Monté'}</span></span>
-      <span class="studio-move-text">
-        <strong>${escapeHtml(item.name)}</strong>
-        <span>${[item.theme_name, item.num_parts ? `${Number(item.num_parts).toLocaleString("fr-FR")} pièces` : ""].filter(Boolean).map(escapeHtml).join(" · ")}</span>
-        <b>${line}</b>
+    const line = kind === "bought" ? `${fmtDay(date)}${item.price_paid != null ? ` · ${eur(item.price_paid)}` : ""}` : `${fmtDay(date)} · ${ago(date)}`;
+    return `<button type="button" class="g-box" data-set="${item.id}" style="--tint:${sheetTintCache[item.img_url] || sheetTintFor(item)}">
+      <span class="g-box-art">
+        <span class="g-num">${escapeHtml(String(item.set_num).replace(/-1$/, ""))}</span>
+        ${item.year ? `<span class="g-year">${item.year}</span>` : ""}
+        ${item.img_url ? `<img src="${escapeHtml(item.img_url)}" alt="">` : ""}
+        ${item.num_parts ? `<span class="g-pcs">${Number(item.num_parts).toLocaleString("fr-FR")} pcs</span>` : ""}
       </span>
+      <span class="g-box-band"><span class="g-label">${label}</span><strong>${escapeHtml(item.name)}</strong><span>${line}</span></span>
     </button>`;
   };
+  const boxedCount = sets.filter((x) => x.build_status === "boite").reduce((n, x) => n + (x.quantity || 1), 0);
 
-  // Progression de montage : une barre en petites briques colorées.
-  const boxedSets = sets.filter((x) => x.build_status === "boite");
-  const builtCount = sets.length - boxedSets.length;
-  const pct = sets.length ? Math.round((builtCount / sets.length) * 100) : 0;
-  const oldestBox = boxedSets.slice().sort((x, y) => String(x.purchase_date || x.created_at || "").localeCompare(String(y.purchase_date || y.created_at || "")))[0];
-  const bricks = Array.from({ length: 20 }, (_, i) => `<i class="${i < Math.round(pct / 5) ? `b${i % 4}` : ""}"></i>`).join("");
-
-  const gain = totalValue - totalPaid;
-  const gainPct = totalPaid ? Math.round((gain / totalPaid) * 100) : null;
   el.innerHTML = `
-    <p class="studio-summary" data-pref="summary">
-      <b>${totalSets} set${totalSets > 1 ? "s" : ""}</b>, <b>${totalPieces.toLocaleString("fr-FR")} pièces</b> et <b>${minifigCount.toLocaleString("fr-FR")} figurine${minifigCount > 1 ? "s" : ""}</b>.
-      Valeur estimée <b>${eur(totalValue)}</b>${gainPct != null ? `, <b class="${gain >= 0 ? "up" : "down"}">${gain >= 0 ? "+" : "−"}${Math.abs(gainPct)} %</b> depuis tes achats` : ""}.
-    </p>
+    <div class="g-tiles" data-pref="summary">
+      <div class="g-tile t-yellow"><b>${totalPieces.toLocaleString("fr-FR")}</b><span>PIÈCES</span></div>
+      <div class="g-tile t-blue"><b>${minifigCount.toLocaleString("fr-FR")}</b><span>FIGURINES</span></div>
+      <button type="button" class="g-tile t-green" data-goto-boxed><b>${boxedCount}</b><span>À MONTER</span></button>
+    </div>
     ${sets.length === 0
       ? `<div class="empty-state"><h3>Ta collection est vide</h3><p>Commence par ajouter ton premier set LEGO.</p><button class="btn btn-primary" data-goto="add">Ajouter un set</button></div>`
-      : `
-    <section class="studio-moves" data-pref="latest" aria-label="Derniers mouvements">
-      ${moveCard("bought", lastBought)}
-      ${moveCard("built", lastBuilt)}
-    </section>
-    <section class="studio-progress" data-pref="sets" aria-label="Progression de montage">
-      <div class="studio-progress-top"><strong>${builtCount} set${builtCount > 1 ? "s" : ""} monté${builtCount > 1 ? "s" : ""} sur ${sets.length}</strong><b>${pct} %</b></div>
-      <div class="studio-bricks" aria-hidden="true">${bricks}</div>
-      <p>${boxedSets.length
-        ? `${boxedSets.length} boîte${boxedSets.length > 1 ? "s" : ""} t'attend${boxedSets.length > 1 ? "ent" : ""}${oldestBox ? ` — la plus ancienne : <button type="button" class="studio-link" data-set="${oldestBox.id}">${escapeHtml(oldestBox.name)}</button>` : ""}`
-        : "Toutes tes boîtes sont montées, bravo !"}</p>
-    </section>`}
+      : `<section class="g-boxes" data-pref="latest" aria-label="Derniers mouvements">${boxCard("bought", lastBought)}${boxCard("built", lastBuilt)}</section>`}
+    <div id="dashboard-soon" data-pref="sets"></div>
     <div id="dashboard-releases" class="dashboard-releases">
       <h3 class="section-highlight">Nouveautés du mois</h3>
       <div class="news-scroll">${'<div class="news-card release-skeleton" aria-hidden="true"></div>'.repeat(4)}</div>
     </div>
   `;
   el.querySelectorAll("[data-goto]").forEach((btn) => btn.addEventListener("click", () => showView(btn.dataset.goto)));
-  el.querySelectorAll("[data-set]").forEach((btn) => btn.addEventListener("click", () => {
-    const item = sets.find((x) => x.id === btn.dataset.set);
-    if (item) openSetDetail(item);
-  }));
-  // Couleur principale des sets des deux cartes, comme dans leurs fiches.
-  el.querySelectorAll(".studio-move[data-set]").forEach((card) => {
+  el.querySelector("[data-goto-boxed]")?.addEventListener("click", () => { collectionBuildFilter = "boite"; showView("collection"); });
+  el.querySelectorAll(".g-box[data-set]").forEach((card) => {
     const item = sets.find((x) => x.id === card.dataset.set);
+    card.addEventListener("click", () => { if (item) openSetDetail(item); });
     if (item?.img_url) setMainColor(item.img_url).then((rgb) => { if (rgb && card.isConnected) card.style.setProperty("--tint", rgb); });
   });
   // Chargées après l'affichage du tableau de bord pour ne pas le ralentir.
@@ -1910,6 +1893,7 @@ async function loadDashboardReleases(ownedSetNums, myThemes) {
   } catch (_) {}
   if (!document.body.contains(box)) return; // l'utilisateur a changé de page entre-temps
 
+  if (data && Array.isArray(data.thisMonth)) renderDashboardSoon(data, wished, myThemes);
   if (data && Array.isArray(data.thisMonth)) {
     const monthDate = new Date(`${data.month}-01T12:00:00`);
     const monthName = monthDate.toLocaleDateString("fr-FR", { month: "long" });
@@ -1965,6 +1949,26 @@ async function loadDashboardReleases(ownedSetNums, myThemes) {
     box.innerHTML = `<h3 class="section-highlight">Nouveautés LEGO</h3>${await rebrickableNewsHtml(ownedSetNums, myThemes)}`;
   }
   if (typeof applyDashboardPreferences === "function") applyDashboardPreferences();
+}
+
+function renderDashboardSoon(data, wished, myThemes) {
+  const box = document.getElementById("dashboard-soon");
+  if (!box) return;
+  const today = data.today;
+  const themes = new Set(myThemes.map(normalizeThemeName));
+  const future = [...data.thisMonth, ...data.upcoming].filter((x) => x.date && x.date > today);
+  const pick = future.find((x) => wished.has(x.number)) || future.find((x) => themes.has(normalizeThemeName(x.theme))) || future[0];
+  if (!pick) { box.innerHTML = ""; return; }
+  const days = Math.round((new Date(`${pick.date}T12:00:00`) - new Date(`${today}T12:00:00`)) / 86400000);
+  const when = days === 1 ? "SORT DEMAIN" : days <= 31 ? `SORT DANS ${days} JOURS`
+    : `SORT EN ${new Date(`${pick.date}T12:00:00`).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }).toUpperCase()}`;
+  const why = wished.has(pick.number) ? "dans tes souhaits" : themes.has(normalizeThemeName(pick.theme)) ? "dans un de tes thèmes" : escapeHtml(pick.theme || "");
+  box.innerHTML = `
+    <a class="g-soon" href="${escapeHtml(pick.url)}" target="_blank" rel="noopener noreferrer">
+      <span class="g-soon-img">${pick.image ? `<img src="${escapeHtml(pick.image)}" alt="">` : ""}</span>
+      <span class="g-soon-text"><span class="g-soon-when">${when}</span><strong>${escapeHtml(pick.name)}</strong><span>${pick.priceEUR != null ? `${priceFmt.format(pick.priceEUR)} · ` : ""}${why}</span></span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    </a>`;
 }
 
 /* Appui long (≈ 0,5 s) sur une vignette : déclenche l'action sans ouvrir le lien.
@@ -2127,15 +2131,12 @@ let allSets = [];
 let selectedSetIds = new Set();
 let collectionViewMode = "grid";
 let collectionBuildFilter = "all";
-let collectionGroupByTheme = true;
+let collectionGroupByTheme = false;
 document.querySelectorAll("#collection-chips button").forEach((b) => b.addEventListener("click", () => {
   if (b.dataset.chip === "showcase") { showView("showcase"); return; }
+  if (b.dataset.chip === "all") collectionBuildFilter = "all";
   if (b.dataset.chip === "boite") collectionBuildFilter = collectionBuildFilter === "boite" ? "all" : "boite";
-  if (b.dataset.chip === "theme") collectionGroupByTheme = true;
-  if (b.dataset.chip === "recent") {
-    collectionGroupByTheme = false;
-    document.getElementById("collection-sort").value = "recent";
-  }
+  if (b.dataset.chip === "theme") collectionGroupByTheme = !collectionGroupByTheme;
   renderCollection();
 }));
 // Téléphone : la collection s'affiche en liste groupée (style Studio) ; la grille reste sur ordinateur.
@@ -2179,9 +2180,10 @@ function renderCollection() {
   chips.forEach((b) => {
     if (b.dataset.chip === "showcase") return;
     const on = b.dataset.chip === "boite" ? collectionBuildFilter === "boite"
-      : b.dataset.chip === "theme" ? collectionGroupByTheme : !collectionGroupByTheme;
+      : b.dataset.chip === "all" ? collectionBuildFilter === "all" : collectionGroupByTheme;
     b.setAttribute("aria-pressed", String(on));
-    if (b.dataset.chip === "boite") b.querySelector("span").textContent = `· ${allSets.filter(isBoxed).length}`;
+    if (b.dataset.chip === "boite") b.querySelector("span").textContent = allSets.filter(isBoxed).length;
+    if (b.dataset.chip === "all") b.querySelector("span").textContent = allSets.length;
   });
   const totalPieces = allSets.reduce((n, x) => n + (x.num_parts || 0) * (x.quantity || 1), 0);
   document.getElementById("collection-search").placeholder = `${allSets.length} sets, ${totalPieces.toLocaleString("fr-FR")} pièces`;
@@ -2210,7 +2212,7 @@ function renderCollection() {
     return;
   }
 
-  const mode = collectionIsPhone() ? "list" : collectionViewMode;
+  const mode = collectionIsPhone() ? "grid" : collectionViewMode;
   let body;
   if (collectionGroupByTheme) {
     // Groupes par thème (les plus fournis d'abord), avec le nombre de sets et leur valeur.
@@ -2226,6 +2228,22 @@ function renderCollection() {
   }
   el.innerHTML = body;
   attachCollectionEvents();
+  tintCollectionCards(el);
+}
+
+// Couleur principale de chaque set sur sa vignette (calculée une fois, puis mémorisée sur l'appareil).
+// Quatre images à la fois au plus, pour ne pas saturer le réseau sur une grande collection.
+function tintCollectionCards(root) {
+  const todo = [...root.querySelectorAll(".card[data-id]")].map((card) => ({ card, item: allSets.find((x) => x.id === card.dataset.id) }))
+    .filter(({ item }) => item?.img_url);
+  todo.forEach(({ card, item }) => { if (sheetTintCache[item.img_url]) card.style.setProperty("--tint", sheetTintCache[item.img_url]); });
+  const queue = todo.filter(({ item }) => !sheetTintCache[item.img_url]);
+  const next = () => {
+    const job = queue.shift();
+    if (!job) return;
+    setMainColor(job.item.img_url).then((rgb) => { if (rgb && job.card.isConnected) job.card.style.setProperty("--tint", rgb); next(); });
+  };
+  for (let i = 0; i < 4; i++) next();
 }
 matchMedia("(max-width:799px)").addEventListener?.("change", () => { if (!document.getElementById("view-collection").hidden) renderCollection(); });
 
@@ -2235,6 +2253,8 @@ function setCardHtml(item) {
     <div class="card-img">
       <input type="checkbox" class="card-select" data-id="${item.id}" ${selectedSetIds.has(item.id) ? "checked" : ""} title="Sélectionner">
       ${item.build_status === "boite" ? `<span class="boxed-badge">📦 En boîte</span>` : ""}
+      <span class="g-num">${escapeHtml(String(item.set_num).replace(/-1$/, ""))}</span>
+      ${item.num_parts ? `<span class="g-pcs">${Number(item.num_parts).toLocaleString("fr-FR")} pcs</span>` : ""}
       ${item.img_url ? `<img src="${escapeHtml(item.img_url)}" alt="${escapeHtml(item.name)}">` : `<span class="muted" style="font-size:13px;">Pas d'image</span>`}
     </div>
     <div class="card-body">
@@ -2496,7 +2516,9 @@ function sheetTintFor(item) {
 const APP_THEME_COLOR = "#FFD000";
 // Studio : sur téléphone, la barre de statut prend la couleur du fond de page (plus de bandeau jaune).
 function appStatusColor() {
-  return document.documentElement.getAttribute("data-theme") === "dark" ? "#141519" : "#F7F5EF";
+  const v = typeof views !== "undefined" ? views.find((x) => !document.getElementById(`view-${x}`)?.hidden) : null;
+  if (v === "dashboard" || v === "collection") return "#E3000B";
+  return document.documentElement.getAttribute("data-theme") === "dark" ? "#141519" : "#FFF8E1";
 }
 function setStatusBarColor(color) {
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", color));
@@ -3905,7 +3927,7 @@ initAuth();
   <div class="modal-panel" id="set-modal-panel"></div>
 </div>
 
-<script src="collector.js?v=7"></script>
+<script src="collector.js?v=8"></script>
 
 </body>
 </html>
