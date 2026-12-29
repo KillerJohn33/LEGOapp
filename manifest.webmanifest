@@ -4,10 +4,10 @@
   "description": "Gestion privée d'une collection LEGO",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#1c1d20",
+  "background_color": "#FFD000",
   "theme_color": "#FFD000",
   "icons": [
-    {"src":"/apple-touch-icon-v3.png","sizes":"180x180","type":"image/png"},
-    {"src":"/app-icon-512.png","sizes":"512x512","type":"image/png"}
+    {"src":"/apple-touch-icon-v4.png","sizes":"180x180","type":"image/png"},
+    {"src":"/app-icon-512.png?v=4","sizes":"512x512","type":"image/png"}
   ]
 }
