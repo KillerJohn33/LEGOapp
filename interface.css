@@ -936,3 +936,41 @@ body{min-height:100vh;min-height:100dvh}
 html[data-theme="dark"] #collection-content .cards-grid .card-img{background:radial-gradient(60% 60% at 50% 50%,#f1efea 0,#dcd9d2 70%,#cfccc4 100%)}
 #collection-content .cards-grid .card-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .card-pcs{font-size:11.5px;font-weight:700;opacity:.7;white-space:nowrap}
+
+/* Accueil : dernier achat / dernier monté comme les vignettes de la collection (fond blanc) */
+.g-box{background:#1c1b19}
+.g-box-art,.g-box.is-empty .g-box-art{background:#fff}
+.g-box-art img{mix-blend-mode:normal;filter:none}
+.g-box.is-empty{background:#1c1b19}
+/* Collection : fond blanc, comme à l'origine */
+#collection-content .cards-grid .card-img,html[data-theme="dark"] #collection-content .cards-grid .card-img{background:#fff}
+
+/* Stats en couleurs LEGO */
+.stats-strip{background:none;border:0;padding:0;gap:10px}
+.stats-strip div{padding:13px 14px;border-radius:16px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.16);color:#fff}
+.stats-strip div+div{border-left:0}
+.stats-strip small{color:inherit;opacity:.85;font-weight:800;letter-spacing:.03em;text-transform:uppercase;font-size:10.5px}
+.stats-strip div:nth-child(1){background:var(--red)}
+.stats-strip div:nth-child(2){background:var(--yellow);color:var(--ink)}
+.stats-strip div:nth-child(3){background:var(--blue)}
+.stats-strip-2 div:nth-child(1){background:#FF7A00}
+.stats-strip-2 div:nth-child(2){background:var(--green)}
+.stats-strip em.up,.stats-strip em.down,html[data-theme="dark"] .stats-strip em.up{background:#fff;color:#007a45}
+.stats-strip em.down{color:var(--red)}
+.stats-tabs button.is-active::after{background:var(--red)}
+#ch-cumul{--c:#00A05A}#ch-years{--c:#E3000B}#ch-months{--c:#0B6CC8}
+html[data-theme="dark"] #ch-cumul{--c:#2fc27d}html[data-theme="dark"] #ch-years{--c:#ff4a52}html[data-theme="dark"] #ch-months{--c:#5aa2ec}
+.chart{border:0;border-top:5px solid var(--c,#0b6cc8);background:color-mix(in srgb,var(--c,#0b6cc8) 6%,var(--surface))}
+.chart .ch-bar,html[data-theme="dark"] .chart .ch-bar,.chart .ch-dot,html[data-theme="dark"] .chart .ch-dot{fill:var(--c,#0b6cc8)}
+.chart .ch-line,html[data-theme="dark"] .chart .ch-line{stroke:var(--c,#0b6cc8)}
+.chart .ch-fill-a,.chart .ch-fill-b,html[data-theme="dark"] .chart .ch-fill-a,html[data-theme="dark"] .chart .ch-fill-b{stop-color:var(--c,#0b6cc8)}
+.chart .ch-fill-a,html[data-theme="dark"] .chart .ch-fill-a{stop-opacity:.3}
+.recap-facts div{border:0;color:#fff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.16)}
+.recap-facts small,.recap-facts span{color:inherit;opacity:.85}
+.recap-facts div:nth-child(4n+1){background:var(--blue)}
+.recap-facts div:nth-child(4n+2){background:var(--green)}
+.recap-facts div:nth-child(4n+3){background:var(--red)}
+.recap-facts div:nth-child(4n+4){background:#FF7A00}
+.recap-hero{box-shadow:inset 0 -5px 0 rgba(0,0,0,.12)}
+@media(max-width:420px){.stats-strip{gap:8px}.stats-strip div{padding:11px 10px}.stats-strip b{font-size:16px}}
+.g-box-band span:last-child{white-space:normal}

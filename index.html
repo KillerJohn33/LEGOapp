@@ -19,7 +19,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="collector-model.js?v=1"></script>
 <script>
-try { const t = localStorage.getItem("briquotheque-theme") || "dark"; const eff = t === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : t; document.documentElement.setAttribute("data-theme", eff); document.querySelector('meta[name="theme-color"]').setAttribute("content", "#FFD000"); document.documentElement.style.backgroundColor = "#FFD000"; } catch (_) {}
+try { const t = localStorage.getItem("briquotheque-theme") || "dark"; const eff = t === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : t; document.documentElement.setAttribute("data-theme", eff); } catch (_) {}
 </script>
 <script>
 /* Comportement d'app native : iOS ignore user-scalable=no, on bloque donc le pincement ici. */
@@ -567,7 +567,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
   @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
 </style>
-<link rel="stylesheet" href="interface.css?v=28">
+<link rel="stylesheet" href="interface.css?v=29">
 <link rel="stylesheet" href="collector.css?v=1">
 </head>
 <body>
@@ -1796,17 +1796,15 @@ async function loadDashboard() {
   const boxCard = (kind, item) => {
     const label = kind === "bought" ? "DERNIER ACHAT" : "DERNIER MONTÉ";
     if (!item) {
-      return `<div class="g-box is-empty"><span class="g-box-art"><span class="g-num">?</span></span>
+      return `<div class="g-box is-empty"><span class="g-box-art"></span>
         <span class="g-box-band"><span class="g-label">${label}</span><strong>Pas encore de set</strong><span>Marque un set « monté » : il apparaîtra ici.</span></span></div>`;
     }
     const date = kind === "bought" ? (item.purchase_date || item.created_at) : item.built_at;
-    const line = kind === "bought" ? `${fmtDay(date)}${item.price_paid != null ? ` · ${eur(item.price_paid)}` : ""}` : `${fmtDay(date)} · ${ago(date)}`;
+    const pcs = item.num_parts ? ` · ${Number(item.num_parts).toLocaleString("fr-FR")} pcs` : "";
+    const line = kind === "bought" ? `${fmtDay(date)}${item.price_paid != null ? ` · ${eur(item.price_paid)}` : ""}${pcs}` : `${fmtDay(date)} · ${ago(date)}${pcs}`;
     return `<button type="button" class="g-box" data-set="${item.id}" style="--tint:${sheetTintCache[item.img_url] || sheetTintFor(item)}">
       <span class="g-box-art">
-        <span class="g-num">${escapeHtml(String(item.set_num).replace(/-1$/, ""))}</span>
-        ${item.year ? `<span class="g-year">${item.year}</span>` : ""}
         ${item.img_url ? `<img src="${escapeHtml(item.img_url)}" alt="">` : ""}
-        ${item.num_parts ? `<span class="g-pcs">${Number(item.num_parts).toLocaleString("fr-FR")} pcs</span>` : ""}
       </span>
       <span class="g-box-band"><span class="g-label">${label}</span><strong>${escapeHtml(item.name)}</strong><span>${line}</span></span>
     </button>`;
@@ -1833,7 +1831,6 @@ async function loadDashboard() {
   el.querySelectorAll(".g-box[data-set]").forEach((card) => {
     const item = sets.find((x) => x.id === card.dataset.set);
     card.addEventListener("click", () => { if (item) openSetDetail(item); });
-    if (item?.img_url) setMainColor(item.img_url).then((rgb) => { if (rgb && card.isConnected) card.style.setProperty("--tint", rgb); });
   });
   // Chargées après l'affichage du tableau de bord pour ne pas le ralentir.
   loadDashboardReleases(ownedSetNums, myThemes);
@@ -2524,16 +2521,10 @@ function sheetTintFor(item) {
 // Barre de statut iOS (theme-color) : couleur de la fiche ouverte, jaune de l'app sinon.
 const APP_THEME_COLOR = "#FFD000";
 // Studio : sur téléphone, la barre de statut prend la couleur du fond de page (plus de bandeau jaune).
-function appStatusColor() {
-  const v = typeof views !== "undefined" ? views.find((x) => !document.getElementById(`view-${x}`)?.hidden) : null;
-  if (v === "dashboard" || v === "collection") return "#FFD000";
-  return document.documentElement.getAttribute("data-theme") === "dark" ? "#141519" : "#FFF8E1";
-}
-function setStatusBarColor(color) {
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", color));
-  // iOS récent colore la barre de statut d'après le fond de la page : on le règle aussi.
-  document.documentElement.style.backgroundColor = color;
-}
+function appStatusColor() { return "#FFD000"; }
+// Règle de toujours : barre de statut iOS opaque (status-bar-style "default") teintée par un
+// theme-color jaune #FFD000 fixe. iOS ne suit pas les changements faits par le script (barre grise).
+function setStatusBarColor() {}
 function applySheetTint(sheet, rgb) {
   const [r, g, b] = rgb.split(",").map(Number);
   sheet.style.setProperty("--tint", rgb);
