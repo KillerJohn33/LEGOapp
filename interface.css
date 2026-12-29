@@ -1389,3 +1389,4 @@ html.ph-open,html.ph-open body{overflow:hidden}
 .sheet-photos:empty{display:none}
 .sheet-photos{margin:0 0 18px}
 .sheet-photos h4{margin:0 0 8px;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+@media(max-width:760px){#view-collection .page-header>div:nth-child(2)>.btn.coll-photos{flex:0 0 auto;font-size:0;gap:0;padding:0 12px}#view-collection .page-header .coll-photos svg{width:20px;height:20px}}
