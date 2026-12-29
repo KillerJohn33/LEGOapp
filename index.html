@@ -567,7 +567,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
   @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
 </style>
-<link rel="stylesheet" href="interface.css?v=18">
+<link rel="stylesheet" href="interface.css?v=19">
 <link rel="stylesheet" href="collector.css?v=1">
 </head>
 <body>
@@ -2381,7 +2381,9 @@ document.getElementById("bulk-mark-used").addEventListener("click", () => bulkSe
 
 /* Fiche détaillée d'un set (fenêtre modale) */
 function closeSetModal() {
-  document.getElementById("set-modal-overlay").hidden = true;
+  const overlay = document.getElementById("set-modal-overlay");
+  overlay.hidden = true;
+  overlay.classList.remove("is-sheet");
   document.getElementById("set-modal-panel").innerHTML = "";
 }
 document.addEventListener("click", (e) => {
@@ -2392,77 +2394,190 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && overlay && !overlay.hidden) closeSetModal();
 });
 
+/* Fiche d'un set, sur le modèle des fiches film de Ma Bluraythèque : bandeau teinté par la couleur
+   du set, image en grand, chiffres clés, valeurs, puis trois onglets (Infos, Minifigs, Mon exemplaire).
+   Téléphone : plein écran ; ordinateur : panneau latéral à droite. */
+const SHEET_TINTS = ["227,0,11", "11,108,200", "0,160,90", "255,122,0", "123,63,160", "10,163,163", "242,189,0"];
+function sheetTintFor(item) {
+  const key = String(item.theme_name || item.set_num || "");
+  let h = 0;
+  for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return SHEET_TINTS[h % SHEET_TINTS.length];
+}
+function applySheetTint(sheet, rgb) {
+  const [r, g, b] = rgb.split(",").map(Number);
+  sheet.style.setProperty("--tint", rgb);
+  sheet.classList.toggle("tint-light", r * 0.3 + g * 0.59 + b * 0.11 > 150);
+}
+// Couleur dominante de l'image du set (si le serveur d'images l'autorise) ; sinon la couleur du thème reste.
+function sampleSheetTint(sheet, url) {
+  if (!url) return;
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => {
+    try {
+      const cv = document.createElement("canvas"); cv.width = 24; cv.height = 18;
+      const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(img, 0, 0, 24, 18);
+      const d = cx.getImageData(0, 0, 24, 18).data;
+      let best = null, bestScore = 0;
+      const buckets = new Map();
+      for (let i = 0; i < d.length; i += 4) {
+        const [r, g, b] = [d[i], d[i + 1], d[i + 2]];
+        const max = Math.max(r, g, b), min = Math.min(r, g, b);
+        if (max > 235 && min > 220) continue;            // fond blanc des photos LEGO
+        if (max < 30) continue;                           // noirs
+        const k = `${r >> 5},${g >> 5},${b >> 5}`;
+        const e = buckets.get(k) || [0, 0, 0, 0]; e[0] += r; e[1] += g; e[2] += b; e[3]++; buckets.set(k, e);
+      }
+      for (const [, e] of buckets) {
+        const c = [e[0] / e[3], e[1] / e[3], e[2] / e[3]];
+        const sat = (Math.max(...c) - Math.min(...c)) / Math.max(...c, 1);
+        const score = e[3] * (0.25 + sat);
+        if (score > bestScore) { bestScore = score; best = c; }
+      }
+      if (best && sheet.isConnected) {
+        // Assombrie juste assez pour que les textes blancs restent lisibles.
+        const k = Math.min(1, 150 / Math.max(...best, 1));
+        applySheetTint(sheet, best.map((v) => Math.round(v * k)).join(","));
+      }
+    } catch (_) { /* image d'un autre site sans autorisation : on garde la couleur du thème */ }
+  };
+  img.src = url;
+}
+
+
 async function openSetDetail(item) {
   const setModalOverlay = document.getElementById("set-modal-overlay");
   const setModalPanel = document.getElementById("set-modal-panel");
   setModalOverlay.hidden = false;
+  setModalOverlay.classList.add("is-sheet");
+  const boxed = item.build_status === "boite";
+  const paid = item.price_paid != null ? Number(item.price_paid) : null;
+  const value = item.current_value != null ? Number(item.current_value) : null;
+  const delta = paid && value != null ? Math.round(((value - paid) / paid) * 100) : null;
+  const sub = [String(item.set_num).replace(/-1$/, ""), item.theme_name, item.year].filter(Boolean).map(escapeHtml).join(" · ");
+  const kv = (label, val) => (val == null || val === "" ? "" : `<div class="sheet-kv"><span>${label}</span><b>${val}</b></div>`);
   setModalPanel.innerHTML = `
-    <button type="button" class="modal-close" id="set-modal-close" aria-label="Fermer">✕</button>
-    <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;">
-      <img src="${escapeHtml(item.img_url || "")}" alt="" style="width:150px;height:150px;object-fit:contain;background:rgba(255,255,255,.5);border-radius:12px;padding:8px;flex-shrink:0;">
-      <div style="flex:1;min-width:200px;">
-        <span class="ref">${escapeHtml(item.set_num)}</span>
-        <h2 style="font-size:22px;color:var(--body-fg);-webkit-text-stroke:0;text-shadow:none;margin:2px 0 6px;">${escapeHtml(item.name)}</h2>
-        <div class="meta-row" style="margin-bottom:10px;">
-          ${item.year ? `<span>${item.year}</span>` : ""}
-          ${item.num_parts != null ? `<span>${item.num_parts.toLocaleString("fr-FR")} pièces</span>` : ""}
-          ${item.theme_name ? `<span>${escapeHtml(item.theme_name)}</span>` : ""}
-        </div>
-        <div class="detail-row">
-          <span>Qté : <strong>${item.quantity}</strong></span>
-          <span>État : <strong>${escapeHtml(item.condition)}</strong></span>
-          <span>Statut : <strong>${item.build_status === "boite" ? "En boîte" : "Monté / exposé"}</strong></span>
-          ${item.price_paid != null ? `<span>Valeur d'achat : <strong>${eur(item.price_paid)}</strong></span>` : ""}
-          ${item.current_value != null ? `<span>Valeur estimée : <strong>${eur(item.current_value)}</strong></span>` : ""}
-          ${item.purchase_date ? `<span>Acheté le : <strong>${escapeHtml(item.purchase_date)}</strong></span>` : ""}
-        </div>
-        ${item.notes ? `<p class="muted" style="font-style:italic;margin-top:10px;">${escapeHtml(item.notes)}</p>` : ""}
-        <div style="display:flex;gap:14px;margin-top:12px;flex-wrap:wrap;">
-          <a class="bricklink-link" style="margin-top:0;" href="${brickLinkUrl(item.set_num)}" target="_blank" rel="noopener noreferrer">Voir le prix sur BrickLink ↗</a>
-          <a class="bricklink-link" style="margin-top:0;" href="https://rebrickable.com/sets/${encodeURIComponent(item.set_num)}/" target="_blank" rel="noopener noreferrer">Voir sur Rebrickable ↗</a>
-        </div>
-        <div class="card-actions" style="margin-top:14px;">
-          <button type="button" class="btn btn-outline" id="set-modal-edit-btn">Modifier</button>
-          <button type="button" class="btn btn-danger-outline" id="set-modal-delete-btn">Retirer</button>
-        </div>
+    <article class="sheet">
+      <div class="sheet-tint" aria-hidden="true"></div>
+      <div class="sheet-acts">
+        <button type="button" class="sheet-act" id="set-modal-edit-btn" aria-label="Modifier">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Modifier</span>
+        </button>
+        <button type="button" class="sheet-act sheet-close" id="set-modal-close" aria-label="Fermer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
       </div>
-    </div>
-    <div id="set-modal-edit-form" hidden style="margin-top:16px;border-top:1px solid var(--border);padding-top:16px;">
-      <div class="edit-form">
-        <label class="field">Quantité<input type="number" min="1" class="f-quantity" value="${item.quantity}"></label>
-        <label class="field">État
-          <select class="f-condition">
-            <option value="neuf" ${item.condition === "neuf" ? "selected" : ""}>Neuf</option>
-            <option value="occasion" ${item.condition === "occasion" ? "selected" : ""}>Occasion</option>
-          </select>
-        </label>
-        <label class="field">Statut
-          <select class="f-build-status">
-            <option value="expose" ${item.build_status !== "boite" ? "selected" : ""}>Monté / exposé</option>
-            <option value="boite" ${item.build_status === "boite" ? "selected" : ""}>Encore en boîte</option>
-          </select>
-        </label>
-        <label class="field">Valeur d'achat (€)<input type="number" step="0.01" class="f-price" value="${item.price_paid ?? ""}"></label>
-        <label class="field">Valeur estimée (€)<input type="number" step="0.01" class="f-value" value="${item.current_value ?? ""}"></label>
-        <label class="field">Thème<input type="text" class="f-theme" value="${escapeHtml(item.theme_name ?? "")}"></label>
-        <label class="field">Notes<textarea class="f-notes" rows="2">${escapeHtml(item.notes ?? "")}</textarea></label>
-        <div class="card-actions">
-          <button type="button" class="btn btn-secondary" id="set-modal-save-btn">Enregistrer</button>
-          <button type="button" class="btn btn-outline" id="set-modal-cancel-btn">Annuler</button>
+      <header class="sheet-hero">
+        <div class="sheet-img">${item.img_url ? `<img src="${escapeHtml(item.img_url)}" alt="">` : `<span>Pas d'image</span>`}</div>
+        <div class="sheet-ht">
+          <p class="sheet-sub">${sub}</p>
+          <h2>${escapeHtml(item.name)}</h2>
+          <div class="sheet-chips">
+            <button type="button" class="sheet-toggle${boxed ? "" : " is-on"}" id="set-sheet-build" aria-pressed="${!boxed}">
+              ${boxed ? "📦 Encore en boîte" : "✓ Monté / exposé"}
+            </button>
+            <span class="sheet-chip">${item.condition === "occasion" ? "Occasion" : "Neuf"}</span>
+            ${item.quantity > 1 ? `<span class="sheet-chip">×${item.quantity}</span>` : ""}
+          </div>
         </div>
-      </div>
-    </div>
-    <h3 style="font-size:16px;margin-top:22px;color:var(--body-fg);-webkit-text-stroke:0;text-shadow:none;">Minifigs incluses</h3>
-    <div id="set-modal-figs" style="margin-top:10px;"><p class="muted">Chargement...</p></div>
-  `;
-  document.getElementById("set-modal-close").addEventListener("click", closeSetModal);
+      </header>
 
+      <div class="sheet-facts">
+        <div><small>Pièces</small><b>${item.num_parts != null ? Number(item.num_parts).toLocaleString("fr-FR") : "—"}</b></div>
+        <div><small>Minifigs</small><b id="set-sheet-figcount">…</b></div>
+        <div><small>Année</small><b>${item.year || "—"}</b></div>
+      </div>
+      <div class="sheet-vals">
+        <div><small>Payé</small><b>${paid != null ? eur(paid) : "—"}</b></div>
+        <div><small>Valeur estimée</small><b>${value != null ? eur(value) : "—"}${delta != null ? ` <em class="${delta >= 0 ? "up" : "down"}">${delta >= 0 ? "+" : ""}${delta} %</em>` : ""}</b></div>
+      </div>
+
+      <nav class="sheet-tabs" role="tablist">
+        <button type="button" role="tab" data-tab="infos" class="is-active">Infos</button>
+        <button type="button" role="tab" data-tab="figs">Minifigs</button>
+        <button type="button" role="tab" data-tab="perso">Mon exemplaire</button>
+      </nav>
+
+      <div class="sheet-body">
+        <section class="sheet-sec is-active" data-sec="infos">
+          ${kv("Thème", item.theme_name ? escapeHtml(item.theme_name) : "")}
+          ${kv("Statut", boxed ? "Encore en boîte" : "Monté / exposé")}
+          ${kv("État", item.condition === "occasion" ? "Occasion" : "Neuf")}
+          ${kv("Quantité", item.quantity)}
+          ${kv("Acheté le", item.purchase_date ? new Date(`${item.purchase_date}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "")}
+          ${item.notes ? `<p class="sheet-notes">${escapeHtml(item.notes)}</p>` : ""}
+          <div class="sheet-links">
+            <a href="${brickLinkUrl(item.set_num)}" target="_blank" rel="noopener noreferrer">Prix sur BrickLink ↗</a>
+            <a href="https://rebrickable.com/sets/${encodeURIComponent(item.set_num)}/" target="_blank" rel="noopener noreferrer">Rebrickable ↗</a>
+          </div>
+        </section>
+        <section class="sheet-sec" data-sec="figs"><div id="set-modal-figs"><p class="muted">Chargement…</p></div></section>
+        <section class="sheet-sec" data-sec="perso" id="set-sheet-perso"></section>
+
+        <div id="set-modal-edit-form" class="sheet-edit" hidden>
+          <h3>Modifier</h3>
+          <div class="edit-form">
+            <div class="sheet-edit-grid">
+              <label class="field">Quantité<input type="number" min="1" class="f-quantity" value="${item.quantity}"></label>
+              <label class="field">État
+                <select class="f-condition">
+                  <option value="neuf" ${item.condition === "neuf" ? "selected" : ""}>Neuf</option>
+                  <option value="occasion" ${item.condition === "occasion" ? "selected" : ""}>Occasion</option>
+                </select>
+              </label>
+              <label class="field">Statut
+                <select class="f-build-status">
+                  <option value="expose" ${!boxed ? "selected" : ""}>Monté / exposé</option>
+                  <option value="boite" ${boxed ? "selected" : ""}>Encore en boîte</option>
+                </select>
+              </label>
+              <label class="field">Thème<input type="text" class="f-theme" value="${escapeHtml(item.theme_name ?? "")}"></label>
+              <label class="field">Payé (€)<input type="number" step="0.01" inputmode="decimal" class="f-price" value="${item.price_paid ?? ""}"></label>
+              <label class="field">Valeur estimée (€)<input type="number" step="0.01" inputmode="decimal" class="f-value" value="${item.current_value ?? ""}"></label>
+            </div>
+            <label class="field">Notes<textarea class="f-notes" rows="2">${escapeHtml(item.notes ?? "")}</textarea></label>
+            <div class="sheet-edit-actions">
+              <button type="button" class="btn btn-outline" id="set-modal-cancel-btn">Annuler</button>
+              <button type="button" class="btn btn-secondary" id="set-modal-save-btn">Enregistrer</button>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="sheet-danger" id="set-modal-delete-btn">Retirer de ma collection</button>
+      </div>
+    </article>`;
+
+  const sheet = setModalPanel.querySelector(".sheet");
+  applySheetTint(sheet, sheetTintFor(item));
+  sampleSheetTint(sheet, item.img_url);
+  setModalPanel.scrollTop = 0;
+
+  const showTab = (name) => {
+    sheet.querySelectorAll(".sheet-tabs button").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === name));
+    sheet.querySelectorAll(".sheet-sec").forEach((sec) => sec.classList.toggle("is-active", sec.dataset.sec === name));
+  };
+  sheet.querySelectorAll(".sheet-tabs button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+
+  document.getElementById("set-modal-close").addEventListener("click", closeSetModal);
   const editForm = document.getElementById("set-modal-edit-form");
-  document.getElementById("set-modal-edit-btn").addEventListener("click", () => { editForm.hidden = false; });
-  document.getElementById("set-modal-cancel-btn").addEventListener("click", () => { editForm.hidden = true; });
+  const setEditing = (on) => {
+    sheet.classList.toggle("is-editing", on);
+    editForm.hidden = !on;
+    if (on) editForm.scrollIntoView({ block: "start", behavior: "smooth" });
+  };
+  document.getElementById("set-modal-edit-btn").addEventListener("click", () => setEditing(editForm.hidden));
+  document.getElementById("set-modal-cancel-btn").addEventListener("click", () => setEditing(false));
   document.getElementById("set-modal-delete-btn").addEventListener("click", () => {
     closeSetModal();
     removeSet(item.id);
+  });
+  document.getElementById("set-sheet-build").addEventListener("click", async () => {
+    const next = item.build_status === "boite" ? "expose" : "boite";
+    const error = await saveSetPatch(item.id, { build_status: next });
+    if (error) { showToast(`Impossible d'enregistrer : ${error.message}`); return; }
+    renderCollection();
+    openSetDetail(allSets.find((s) => s.id === item.id) || { ...item, build_status: next });
   });
   document.getElementById("set-modal-save-btn").addEventListener("click", async () => {
     const patch = {
@@ -2475,16 +2590,18 @@ async function openSetDetail(item) {
       notes: editForm.querySelector(".f-notes").value || null,
     };
     await saveSetPatch(item.id, patch);
-    closeSetModal();
     renderCollection();
+    openSetDetail(allSets.find((s) => s.id === item.id) || { ...item, ...patch });
   });
 
   const figsEl = document.getElementById("set-modal-figs");
   const { data: figs, error } = await sb.from("minifigs").select("*").eq("owned_set_id", item.id);
+  const countEl = document.getElementById("set-sheet-figcount");
+  if (countEl) countEl.textContent = error ? "—" : String((figs || []).reduce((n, f) => n + (f.quantity || 1), 0));
   if (error) {
     figsEl.innerHTML = `<p class="error-text">${escapeHtml(error.message)}</p>`;
   } else if (!figs || figs.length === 0) {
-    figsEl.innerHTML = `<p class="muted">Aucune minifig enregistrée pour ce set.</p>`;
+    figsEl.innerHTML = `<p class="muted sheet-empty">Aucune minifig enregistrée pour ce set.</p>`;
   } else {
     figsEl.innerHTML = `<div class="modal-fig-grid">${figs.map((f) => `
       <div class="mfig">
@@ -3074,7 +3191,7 @@ function renderAddDetail(loading) {
       const rows = addSetMinifigs.map((m) => ({
         user_id: currentUser.id,
         fig_num: m.set_num,
-        name: m.set_name,
+        name: m.set_name || m.name || m.set_num,
         img_url: m.set_img_url,
         quantity: m.quantity || 1,
         owned_set_id: inserted.id,
@@ -3203,21 +3320,27 @@ document.getElementById("minifig-search-form").addEventListener("submit", async 
   el.innerHTML = results.map((fig, i) => `
     <button type="button" class="result-item" data-index="${i}">
       ${fig.set_img_url ? `<img src="${escapeHtml(fig.set_img_url)}" alt="">` : ""}
-      <span><span class="rname">${escapeHtml(fig.set_name)}</span><br><span class="rnum">${escapeHtml(fig.set_num)}</span></span>
+      <span><span class="rname">${escapeHtml(fig.name || fig.set_name || fig.set_num)}</span><br><span class="rnum">${escapeHtml(fig.set_num)}</span></span>
     </button>`).join("");
   el.querySelectorAll(".result-item").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const fig = results[Number(btn.dataset.index)];
+      // L'API Rebrickable des minifigs renvoie le nom dans « name » (et non « set_name ») :
+      // sans lui l'insertion échouait (nom obligatoire) sans aucun message.
+      const name = fig.name || fig.set_name || fig.set_num;
+      btn.disabled = true;
       const { data: inserted, error } = await sb.from("minifigs").insert({
         user_id: currentUser.id,
-        fig_num: fig.set_num, name: fig.set_name, img_url: fig.set_img_url, quantity: 1, condition: "neuf",
+        fig_num: fig.set_num, name, img_url: fig.set_img_url, quantity: 1, condition: "neuf",
       }).select().single();
-      if (!error) {
-        allMinifigs = [inserted, ...allMinifigs];
-        renderMinifigs();
-        el.innerHTML = "";
-        document.getElementById("minifig-search-input").value = "";
-      }
+      btn.disabled = false;
+      if (error) { showToast(`Impossible d'ajouter « ${name} » : ${error.message}`); return; }
+      allMinifigs = [inserted, ...allMinifigs];
+      renderMinifigs();
+      document.getElementById("minifigs-count").textContent = `${allMinifigs.length} minifig(s) enregistrée(s).`;
+      el.innerHTML = "";
+      document.getElementById("minifig-search-input").value = "";
+      showToast(`« ${name} » ajoutée à tes minifigs.`);
     });
   });
 });
@@ -3287,6 +3410,31 @@ async function loadWishlist() {
   if (error) { el.innerHTML = `<p class="error-text">${escapeHtml(error.message)}</p>`; return; }
   allWishlist = data || [];
   renderWishlist();
+  loadWishlistRetailPrices();
+}
+
+/* Prix de vente LEGO (Brickset, en euros) des sets de la liste de souhaits. Le prix cible reste
+   celui que tu fixes toi-même ; un souhait sans prix estimé reçoit le prix LEGO comme estimation. */
+let wishlistRetail = {};
+async function loadWishlistRetailPrices() {
+  const nums = [...new Set(allWishlist.map((w) => w.set_num).filter(Boolean))].filter((n) => !(n in wishlistRetail));
+  if (!nums.length) return;
+  try {
+    for (let i = 0; i < nums.length; i += 60) {
+      const res = await fetch(`/api/lego-prices?sets=${encodeURIComponent(nums.slice(i, i + 60).join(","))}`);
+      if (!res.ok) return;
+      const { prices } = await res.json();
+      nums.slice(i, i + 60).forEach((n) => { wishlistRetail[n] = prices?.[n] || null; });
+    }
+  } catch (_) { return; }
+  for (const item of allWishlist) {
+    const retail = wishlistRetail[item.set_num]?.price;
+    if (item.estimated_price == null && retail != null) {
+      item.estimated_price = retail;
+      sb.from("wishlist").update({ estimated_price: retail }).eq("id", item.id).then(() => {});
+    }
+  }
+  if (!document.getElementById("view-wishlist").hidden) renderWishlist();
 }
 
 const wishlistPriorityLabels = { 1: "Haute", 2: "Moyenne", 3: "Basse" };
@@ -3330,8 +3478,20 @@ function openWishlistDetail(item) {
         <h2 style="font-size:20px;color:var(--body-fg);margin:2px 0 6px;">${escapeHtml(item.name)}</h2>
         <div class="meta-row" style="margin-bottom:8px;">
           ${item.year ? `<span>${item.year}</span>` : ""}
-          ${item.estimated_price != null ? `<span>${eur(item.estimated_price)} estimé</span>` : ""}
+          ${item.theme_name ? `<span>${escapeHtml(item.theme_name)}</span>` : ""}
         </div>
+        ${(() => {
+          const r = wishlistRetail[item.set_num];
+          const fmt = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+          const today = new Date().toISOString().slice(0, 10);
+          const rows = [
+            ["Prix de vente LEGO", r?.price != null ? eur(r.price) : "Inconnu"],
+            r?.date ? [r.date > today ? "Sortie prévue" : "Sorti en", fmt(r.date)] : null,
+            r?.exitDate ? [r.exitDate > today ? "Retrait prévu" : "Retiré en", fmt(r.exitDate)] : null,
+            item.estimated_price != null && item.estimated_price !== r?.price ? ["Prix estimé", eur(item.estimated_price)] : null,
+          ].filter(Boolean);
+          return `<div class="wish-kv">${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>`;
+        })()}
         <span class="priority-tag priority-${item.priority}">Priorité ${wishlistPriorityLabels[item.priority]}</span>
         <div style="margin-top:10px;">
           <a class="bricklink-link" style="margin-top:0;" href="${brickLinkUrl(item.set_num)}" target="_blank" rel="noopener noreferrer">Voir le prix sur BrickLink ↗</a>
@@ -3374,7 +3534,9 @@ function renderWishlist() {
           ${item.year ? `<span>${item.year}</span>` : ""}
         </span>
         <span class="wishlist-price">
-          <strong>${item.estimated_price != null ? eur(item.estimated_price) : "Prix inconnu"}</strong>
+          ${wishlistRetail[item.set_num]?.price != null
+            ? `<strong>${eur(wishlistRetail[item.set_num].price)}</strong><span class="wish-retail">prix LEGO</span>`
+            : `<strong>${item.estimated_price != null ? eur(item.estimated_price) : "Prix inconnu"}</strong>${item.estimated_price != null ? `<span class="wish-retail is-estimate">estimé</span>` : ""}`}
           <span class="wishlist-plan-slot"></span>
         </span>
       </span>
@@ -3414,6 +3576,7 @@ document.getElementById("wishlist-search-form").addEventListener("submit", async
       if (!error) {
         allWishlist = [inserted, ...allWishlist];
         renderWishlist();
+        loadWishlistRetailPrices();
         el.innerHTML = "";
         document.getElementById("wishlist-search-input").value = "";
         document.getElementById("wishlist-price").value = "";
@@ -3434,7 +3597,7 @@ initAuth();
   <div class="modal-panel" id="set-modal-panel"></div>
 </div>
 
-<script src="collector.js?v=3"></script>
+<script src="collector.js?v=4"></script>
 
 </body>
 </html>

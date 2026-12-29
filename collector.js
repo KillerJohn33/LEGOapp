@@ -52,20 +52,20 @@ function detailPanel(item){
   const d=M.details(doc('set',item.id));
   const tri=(name,label,value)=>`<label class="field">${label}<select name="${name}"><option value="">Non renseigné</option><option value="yes" ${value===true?'selected':''}>Oui</option><option value="no" ${value===false?'selected':''}>Non</option></select></label>`;
   return `<section class="panel collector-panel" id="collector-set-details" data-set-id="${esc(item.id)}">
-    <h3>État détaillé et photos</h3>
+    <h3>État</h3>
     <form class="collector-form" id="collector-detail-form" data-write>
       ${tri('box_present','Boîte présente',d.box_present)}${tri('manual_present','Notice présente',d.manual_present)}
       <label class="field wide">Pièces manquantes<textarea name="missing_parts" rows="2" placeholder="Ex. 2 pièces grises 1×2">${esc(d.missing_parts)}</textarea></label>
       <label class="field wide">Figurines manquantes<textarea name="missing_minifigs" rows="2" placeholder="Indique les figurines absentes">${esc(d.missing_minifigs)}</textarea></label>
       <div class="collector-actions wide"><button class="btn btn-secondary" type="submit">Enregistrer l’état</button><span class="collector-status"></span></div>
     </form>
-    <div class="collector-photos" id="collector-photo-list"><p class="muted">Chargement des photos…</p></div>
+    <h3>Photos</h3><div class="collector-photos" id="collector-photo-list"><p class="muted">Chargement des photos…</p></div>
     <form class="collector-form" id="collector-photo-form" data-write>
       <label class="field wide">Ajouter une photo personnelle<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label>
       <label class="field wide">Légende<input name="caption" maxlength="200" placeholder="Ex. Montage exposé dans le salon"></label>
       <div class="collector-actions wide"><button class="btn btn-secondary" type="submit">Importer la photo</button><span class="collector-status"></span></div>
     </form>
-    <h3>Enregistrer un achat</h3>
+    <h3>Ajouter un achat</h3>
     <form class="collector-form" id="collector-purchase-form" data-write>
       <label class="field">Magasin<input name="store" maxlength="200" placeholder="LEGO Store, Amazon…"></label>
       <label class="field">Date<input type="date" name="date" value="${esc(item.purchase_date||new Date().toISOString().slice(0,10))}"></label>
@@ -197,7 +197,7 @@ function bindOptions(){
 }
 
 function installWrappers(){
-  const originalDetail=openSetDetail;openSetDetail=async item=>{await originalDetail(item);await loadDocuments();const panel=document.getElementById('set-modal-panel');panel.insertAdjacentHTML('beforeend',detailPanel(item));bindDetailPanel(item);};
+  const originalDetail=openSetDetail;openSetDetail=async item=>{await originalDetail(item);await loadDocuments();const panel=document.getElementById('set-sheet-perso')||document.getElementById('set-modal-panel');panel.insertAdjacentHTML('beforeend',detailPanel(item));bindDetailPanel(item);};
   const originalWishlist=renderWishlist;renderWishlist=()=>{originalWishlist();renderWishlistEnhancements();};
   const originalWishDetail=openWishlistDetail;openWishlistDetail=item=>{originalWishDetail(item);renderWishlistPlan(item);};
   const originalDashboard=loadDashboard;loadDashboard=async()=>{if(!navigator.onLine&&await showOffline('dashboard'))return;await originalDashboard();await loadDocuments();applyDashboardPreferences();};

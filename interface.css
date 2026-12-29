@@ -487,3 +487,92 @@ html[data-theme="dark"] .release-tag.wished{color:#ff7a7e}
   .dashboard-releases .news-scroll{gap:12px;padding:8px 16px 14px;margin:-8px -16px -6px;scroll-padding:0 16px}
   .release-card{flex-basis:176px}
 }
+
+/* ---------- Fiche d'un set (modèle : fiches film de Ma Bluraythèque) ---------- */
+.modal-overlay.is-sheet{padding:0;align-items:stretch;justify-content:flex-end;background:#14151999}
+.modal-overlay.is-sheet .modal-panel{max-width:520px;max-height:none;height:100%;height:100dvh;border-radius:0;padding:0;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);animation:sheetIn .26s cubic-bezier(.2,.8,.2,1)}
+@media(min-width:800px){.modal-overlay.is-sheet .modal-panel{border-radius:24px 0 0 24px}}
+@keyframes sheetIn{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+@media(max-width:799px){
+  .modal-overlay.is-sheet .modal-panel{max-width:none;width:100%}
+  @keyframes sheetIn{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+}
+.sheet{--tint:242,189,0;--on-tint:255,255,255;position:relative;isolation:isolate;display:flow-root;min-height:100%;color:var(--body-fg)}
+.sheet.tint-light{--on-tint:28,27,25}
+.sheet-tint{position:absolute;left:0;right:0;top:0;height:420px;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgb(var(--tint)) 0,rgb(var(--tint)) 38%,rgba(var(--tint),.55) 62%,rgba(var(--tint),0) 100%);
+  transition:background .4s ease}
+html[data-theme="light"] .sheet-tint{opacity:.92}
+.sheet-acts{position:sticky;top:calc(12px + env(safe-area-inset-top,0px));z-index:5;display:flex;justify-content:space-between;align-items:flex-start;padding:0 14px;pointer-events:none;height:0;overflow:visible}
+.sheet-act{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;height:38px;min-width:38px;padding:0 13px;border:0;border-radius:999px;
+  font:inherit;font-size:13px;font-weight:600;color:#fff;background:rgba(0,0,0,.34);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);transform:translateY(0)}
+.sheet-act svg{width:17px;height:17px;flex-shrink:0}
+.sheet-close{padding:0;justify-content:center}
+.sheet.is-editing #set-modal-edit-btn{background:var(--yellow);color:var(--ink);box-shadow:none}
+.sheet-hero{display:flex;gap:16px;align-items:flex-end;padding:calc(64px + env(safe-area-inset-top,0px)) 20px 4px}
+.sheet-img{flex:none;width:132px;height:132px;display:grid;place-items:center;background:#fff;border-radius:22px;box-shadow:0 14px 30px -12px rgba(0,0,0,.45);overflow:hidden}
+.sheet-img img{width:100%;height:100%;object-fit:contain;padding:10px}
+.sheet-img span{font-size:12px;color:#8a8577}
+.sheet-ht{flex:1;min-width:0;color:rgb(var(--on-tint))}
+.sheet-sub{margin:0 0 4px;font-size:12.5px;font-weight:600;opacity:.85;letter-spacing:.01em}
+.sheet-ht h2{margin:0;font-size:24px;line-height:1.12;font-weight:800;letter-spacing:-.025em;color:inherit;overflow-wrap:anywhere}
+.sheet-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sheet-toggle,.sheet-chip{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;font:inherit;font-size:12.5px;font-weight:700}
+.sheet-toggle{border:1px solid rgba(var(--on-tint),.45);background:rgba(var(--on-tint),.12);color:inherit;cursor:pointer}
+.sheet-toggle.is-on{background:rgb(var(--on-tint));color:rgb(var(--tint));border-color:transparent}
+.sheet-chip{background:rgba(var(--on-tint),.16);color:inherit}
+.sheet-facts,.sheet-vals{display:grid;margin:18px 20px 0;padding:14px 0;border-radius:18px;background:var(--surface);box-shadow:0 1px 0 var(--border),0 10px 24px -18px rgba(0,0,0,.35);border:1px solid var(--border)}
+.sheet-facts{grid-template-columns:repeat(3,1fr)}
+.sheet-vals{grid-template-columns:1fr 1fr;margin-top:10px}
+.sheet-facts div,.sheet-vals div{padding:0 16px;min-width:0}
+.sheet-facts div+div,.sheet-vals div+div{border-left:1px solid var(--border)}
+.sheet-facts small,.sheet-vals small{display:block;font-size:11.5px;color:var(--muted);font-weight:600}
+.sheet-facts b{font-size:19px;font-family:var(--font-heading);letter-spacing:-.4px}
+.sheet-vals b{font-size:17px;font-family:var(--font-heading);letter-spacing:-.3px;white-space:nowrap}
+.sheet-vals em{font-style:normal;font-family:var(--font-body);font-size:12px;font-weight:700;padding:2px 7px;border-radius:999px;vertical-align:2px}
+.sheet-vals em.up{background:#00a05a1f;color:#007a45}.sheet-vals em.down{background:#e3000b1a;color:var(--brick)}
+html[data-theme="dark"] .sheet-vals em.up{color:#5fd39a}
+.sheet-tabs{display:flex;gap:22px;margin-top:14px;padding:10px 20px 0;background:var(--surface);border-bottom:1px solid var(--border)}
+.sheet-tabs button{position:relative;padding:10px 0 12px;border:0;background:none;font:inherit;font-size:14.5px;font-weight:700;color:var(--muted);cursor:pointer}
+.sheet-tabs button.is-active{color:var(--body-fg)}
+.sheet-tabs button.is-active::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--yellow)}
+.sheet-body{padding:6px 20px calc(30px + env(safe-area-inset-bottom,0px))}
+.sheet-sec{display:none;padding-top:8px}
+.sheet-sec.is-active{display:block}
+.sheet.is-editing .sheet-sec{display:none}
+.sheet-kv{display:flex;justify-content:space-between;gap:16px;padding:12px 0;font-size:14.5px}
+.sheet-kv+.sheet-kv{border-top:1px solid var(--border)}
+.sheet-kv span{color:var(--muted)}
+.sheet-kv b{font-weight:600;text-align:right}
+.sheet-notes{margin:8px 0 0;padding:12px 14px;border-radius:14px;background:var(--surface-strong);font-size:14px;font-style:italic}
+.sheet-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.sheet-links a{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;background:var(--surface-strong);color:var(--body-fg);font-size:13px;font-weight:600;text-decoration:none}
+.sheet-links a:hover{background:var(--yellow);color:var(--ink)}
+.sheet-empty{padding:18px 0;margin:0}
+.sheet .modal-fig-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px;padding-top:8px}
+.sheet .modal-fig-grid .mfig img{border:1px solid var(--border);border-radius:14px}
+/* « Mon exemplaire » : le module collectionneur à plat, sans cadres empilés. */
+.sheet .collector-panel{margin:0;padding:0;background:none;border:0;box-shadow:none;gap:10px}
+.sheet .collector-panel h3{margin:14px 0 0;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-family:var(--font-body)}
+.sheet .collector-form{gap:10px}
+.sheet .collector-photos img{height:130px}
+.sheet-edit h3{margin:12px 0 10px;font-size:18px}
+.sheet-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet-edit .edit-form{gap:12px}
+.sheet-edit-actions{display:flex;gap:8px;justify-content:flex-end}
+.sheet-edit-actions .btn{flex:0 1 160px}
+.sheet-danger{display:block;width:100%;margin-top:26px;padding:14px;border:0;border-radius:14px;background:color-mix(in srgb,var(--brick) 9%,transparent);color:var(--brick);font:inherit;font-weight:700;cursor:pointer}
+.sheet.is-editing .sheet-danger{display:none}
+@media(max-width:380px){.sheet-img{width:108px;height:108px}.sheet-ht h2{font-size:21px}.sheet-edit-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.modal-overlay.is-sheet .modal-panel{animation:none}}
+.sheet.is-editing .sheet-tabs{display:none}
+.sheet-edit-actions .btn-outline:not(:hover){background:var(--surface-strong);color:var(--body-fg)}
+/* Liste de souhaits : prix de vente LEGO */
+.wish-retail{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--yellow-soft);color:#7a5a00}
+.wish-retail.is-estimate{background:var(--surface-strong);color:var(--muted)}
+html[data-theme="dark"] .wish-retail{color:var(--yellow)}
+html[data-theme="dark"] .wish-retail.is-estimate{color:var(--muted)}
+.wish-kv{margin:6px 0 4px;border-top:1px solid var(--border)}
+.wish-kv div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);font-size:14px}
+.wish-kv span{color:var(--muted)}
