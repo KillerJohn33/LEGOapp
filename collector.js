@@ -133,7 +133,7 @@ function renderWishlistPlan(item){
   box.querySelector('button').addEventListener('click',async()=>{const status=box.querySelector('.collector-status');try{await saveDocument('wishlist',item.id,{target_price:box.querySelector('input[type=number]').value,planned:box.querySelector('input[type=checkbox]').checked});message(status,'Enregistré.');renderWishlistEnhancements();}catch(error){message(status,migrationHint(error),true);}});
 }
 
-const dashboardLabels={sets:'Sets possédés',pieces:'Pièces au total',value:'Valeur estimée',minifigs:'Minifigs',summary:'Résumé dépenses/souhaits',latest:'Dernier set ajouté',shortcuts:'Raccourcis',news:'Nouveautés LEGO'};
+const dashboardLabels={sets:'Sets montés (anneau)',pieces:'Pièces au total',value:'Valeur estimée',minifigs:'Minifigs',summary:'Plus-value',latest:'Prochaine sortie',shortcuts:'Trophées',news:'Nouveautés LEGO'};
 function populatePreferences(){
   const el=document.getElementById('collector-dashboard-fields');if(!el)return;const p=M.preferences(doc('preferences','main'));document.getElementById('collector-budget').value=p.budget??'';
   el.innerHTML=Object.entries(dashboardLabels).map(([name,label])=>`<label class="collector-check"><input type="checkbox" name="${name}" ${p.dashboard[name]?'checked':''}> ${label}</label>`).join('');
@@ -141,6 +141,7 @@ function populatePreferences(){
 function applyDashboardPreferences(){
   const root=document.getElementById('dashboard-content');if(!root)return;const p=M.preferences(doc('preferences','main')),tiles=root.querySelectorAll('.stats-grid .brick-stat');
   ['sets','pieces','value','minifigs'].forEach((name,i)=>{if(tiles[i])tiles[i].hidden=!p.dashboard[name];});
+  document.querySelectorAll('#view-dashboard [data-pref]').forEach(el=>{el.hidden=!p.dashboard[el.dataset.pref];});
   [['.mini-stat-row','summary'],['.highlight-banner','latest'],['.quick-actions','shortcuts'],['.section-highlight','news'],['.news-scroll','news']].forEach(([selector,name])=>root.querySelectorAll(selector).forEach(el=>el.hidden=!p.dashboard[name]));
 }
 async function renderShowcase(){

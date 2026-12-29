@@ -576,3 +576,106 @@ html[data-theme="dark"] .wish-retail.is-estimate{color:var(--muted)}
 .wish-kv{margin:6px 0 4px;border-top:1px solid var(--border)}
 .wish-kv div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);font-size:14px}
 .wish-kv span{color:var(--muted)}
+
+/* =====================================================================
+   Proposition B « Briques » : bandeaux jaunes, tuiles en briques, trophées
+   ===================================================================== */
+.dash-hero,.coll-hero{background:var(--yellow);color:var(--ink)}
+.dash-hero{display:block;padding:22px 24px;border-radius:28px;border:0}
+.dash-hero h2,.coll-hero .page-header h2{color:var(--ink)}
+.dash-hero-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dash-greet{margin:0;font-size:13px;font-weight:600;color:rgba(28,27,25,.7)}
+.dash-hero h2{margin:2px 0 0;font-size:clamp(26px,3vw,34px)}
+.dash-add{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 16px;border:0;border-radius:16px;background:var(--ink);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.dash-add svg{width:18px;height:18px}
+.dash-progress{display:flex;align-items:center;gap:14px;margin-top:16px;padding:14px 16px;border-radius:22px;background:#fff;color:var(--ink);box-shadow:inset 0 -4px 0 #ede7d6}
+.dash-progress:empty{display:none}
+.dash-ring{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--red) calc(var(--pct)*1%),#f1ece0 0)}
+.dash-ring span{width:48px;height:48px;border-radius:50%;background:#fff;display:grid;place-items:center;font-family:var(--font-heading);font-weight:800;font-size:14px}
+.dash-progress-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dash-progress-text strong{font-size:15px}
+.dash-progress-text span{font-size:12.5px;color:#6b6558}
+.dash-progress-text b{color:var(--ink)}
+.dash-link{cursor:pointer;text-decoration:underline;text-decoration-color:var(--yellow-strong);text-underline-offset:3px}
+
+.brick-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.brick-tile{position:relative;display:flex;flex-direction:column;padding:28px 16px 16px;border-radius:20px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.14);min-width:0}
+.brick-tile b{font-family:var(--font-heading);font-size:clamp(20px,2.2vw,26px);font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brick-tile span:last-child{font-size:12.5px;font-weight:700;opacity:.9}
+.tile-studs{position:absolute;top:10px;left:16px;display:flex;gap:6px}
+.tile-studs i{width:16px;height:8px;border-radius:4px;background:rgba(255,255,255,.3)}
+.brick-tile.t-red{background:var(--red);color:#fff}
+.brick-tile.t-blue{background:var(--blue);color:#fff}
+.brick-tile.t-green{background:var(--green);color:#fff}
+.brick-tile.t-white{background:var(--surface);color:var(--body-fg);box-shadow:inset 0 -5px 0 var(--surface-strong),0 0 0 1px var(--border)}
+.brick-tile.t-white .tile-studs i{background:var(--surface-strong)}
+.brick-tile b.up{color:#007a45}.brick-tile b.down{color:var(--brick)}
+html[data-theme="dark"] .brick-tile b.up{color:#5fd39a}
+
+.dash-h{margin:0 0 10px;font-size:18px;font-weight:800}
+.trophy-row{display:flex;gap:10px}
+.trophy{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:18px;background:var(--surface);border:1px solid var(--border);text-align:center}
+.trophy-badge{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-family:var(--font-heading);font-weight:800;font-size:14px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.14)}
+.trophy.t-yellow .trophy-badge{background:var(--yellow);color:var(--ink)}
+.trophy.t-blue .trophy-badge{background:var(--blue);color:#fff}
+.trophy.t-locked{opacity:.6}
+.trophy.t-locked .trophy-badge{background:var(--surface-strong);color:var(--muted);box-shadow:none}
+.trophy-label{font-size:12px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.trophy-sub{font-size:11px;color:var(--muted);font-weight:600}
+
+.dash-soon{display:flex;align-items:center;gap:14px;padding:16px;border-radius:24px;background:#1c1b19;color:#fff;text-decoration:none}
+html[data-theme="dark"] .dash-soon{background:#2a2c33}
+.dash-soon-img{flex:none;width:70px;height:70px;border-radius:18px;background:#fff;display:grid;place-items:center;overflow:hidden}
+.dash-soon-img img{width:100%;height:100%;object-fit:contain;padding:6px}
+.dash-soon-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dash-soon-when{font-size:11.5px;font-weight:700;color:var(--yellow);letter-spacing:.04em}
+.dash-soon-text strong{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash-soon-text span:last-child{font-size:12.5px;opacity:.75}
+#dashboard-soon:empty{display:none}
+#view-dashboard [data-pref][hidden]{display:none!important}
+
+/* Collection : bandeau jaune avec segments de statut */
+.coll-hero{padding:20px 22px 16px;border-radius:28px;display:flex;flex-direction:column;gap:14px}
+.coll-hero .page-header{padding:0;border:0}
+.coll-hero .page-header p.muted{color:rgba(28,27,25,.68)}
+.coll-hero .btn.coll-add{background:var(--ink);color:#fff;gap:6px}
+.coll-hero .btn.coll-add:hover{background:#000}
+.coll-hero .btn:not(.coll-add){background:rgba(255,255,255,.55);color:var(--ink)}
+.coll-hero .btn:not(.coll-add):hover{background:rgba(255,255,255,.8)}
+.coll-hero .view-switcher{background:rgba(255,255,255,.4)}
+.coll-hero .view-switcher button{color:rgba(28,27,25,.7)}
+.coll-hero .view-switcher button.active{background:#fff;color:var(--ink)}
+.build-seg{display:flex;gap:6px;padding:4px;border-radius:16px;background:rgba(255,255,255,.45)}
+.build-seg button{flex:1;min-height:40px;border:0;border-radius:12px;background:none;font:inherit;font-size:13.5px;font-weight:700;color:var(--ink);cursor:pointer}
+.build-seg button span{opacity:.6;margin-left:2px}
+.build-seg button.is-active{background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.06)}
+
+/* Vignettes de la collection en briques */
+#collection-content .card{box-shadow:inset 0 -4px 0 var(--surface-strong);border-color:var(--border)}
+#collection-content .cards-grid .card-img{background:rgba(var(--tint),.1);border-bottom:0;margin:8px 8px 0;border-radius:16px;height:150px}
+html[data-theme="light"] #collection-content .cards-grid .card-img img{mix-blend-mode:multiply}
+html[data-theme="dark"] #collection-content .cards-grid .card-img{background:#fff}
+#collection-content .cards-grid .card-body-top,#collection-content .cards-grid .boxed-badge{display:none}
+.card-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:4px}
+.card-foot-theme{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.state-chip{flex:none;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800}
+.state-chip.boxed{background:var(--yellow);color:var(--ink)}
+.state-chip.built{background:#00a05a1f;color:#007a45}
+html[data-theme="dark"] .state-chip.built{color:#5fd39a}
+.cards-list .card-foot{display:none}
+
+@media(max-width:799px){
+  /* Les bandeaux prolongent la barre jaune du haut, bords arrondis en bas. */
+  .dash-hero,.coll-hero{margin:-22px -16px 0;border-radius:0 0 32px 32px;padding:10px 20px 20px}
+  .dash-hero h2{font-size:26px}
+  .coll-hero .page-header h2{font-size:28px}
+  .brick-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .brick-tile{padding:26px 14px 14px}
+  .brick-tile b{font-size:23px}
+  #collection-content .cards-grid .card-img{height:120px}
+  #collection-content .cards-grid .meta-row{display:none}
+  .coll-hero .mobile-filter-toggle{background:rgba(255,255,255,.55)}
+}
+@media(max-width:359px){.dash-hero,.coll-hero{margin-left:-12px;margin-right:-12px}}
+html .coll-hero .view-switcher button.active{background:#fff;color:var(--ink)}
+@media(min-width:800px){.trophy{max-width:220px}}
