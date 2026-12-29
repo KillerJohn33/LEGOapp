@@ -48,42 +48,45 @@ async function photoURL(photo,seconds=3600){
   if(error)throw error;return data.signedUrl;
 }
 
+// « Mon exemplaire » (fiche d'un set) : l'essentiel en quelques lignes, le reste sur demande.
 function detailPanel(item){
   const d=M.details(doc('set',item.id));
-  const tri=(name,label,value)=>`<label class="field">${label}<select name="${name}"><option value="">Non renseigné</option><option value="yes" ${value===true?'selected':''}>Oui</option><option value="no" ${value===false?'selected':''}>Non</option></select></label>`;
-  return `<section class="panel collector-panel" id="collector-set-details" data-set-id="${esc(item.id)}">
-    <h3>État</h3>
-    <form class="collector-form" id="collector-detail-form" data-write>
-      ${tri('box_present','Boîte présente',d.box_present)}${tri('manual_present','Notice présente',d.manual_present)}
+  const seg=(name,label,value)=>`<div class="mine-row"><span>${label}</span><div class="mine-seg" data-write data-field="${name}" role="group" aria-label="${label}">
+    <button type="button" data-v="yes" aria-pressed="${value===true}">Oui</button><button type="button" data-v="no" aria-pressed="${value===false}">Non</button></div></div>`;
+  const missing=[d.missing_parts&&`Pièces : ${d.missing_parts}`,d.missing_minifigs&&`Figurines : ${d.missing_minifigs}`].filter(Boolean);
+  const purchases=[...docs.values()].filter(x=>x.kind==='purchase'&&String(x.value.set_id)===String(item.id)).sort((a,b)=>(b.value.date||'').localeCompare(a.value.date||''));
+  return `<section class="collector-panel mine" id="collector-set-details" data-set-id="${esc(item.id)}">
+    ${seg('box_present','Boîte',d.box_present)}
+    ${seg('manual_present','Notice',d.manual_present)}
+    <div class="mine-row"><span>Manques</span><button type="button" class="mine-link" id="mine-missing-toggle">${missing.length?esc(missing.join(' · ')):'Rien de manquant'}</button></div>
+    <form class="collector-form mine-form" id="collector-detail-form" hidden>
       <label class="field wide">Pièces manquantes<textarea name="missing_parts" rows="2" placeholder="Ex. 2 pièces grises 1×2">${esc(d.missing_parts)}</textarea></label>
       <label class="field wide">Figurines manquantes<textarea name="missing_minifigs" rows="2" placeholder="Indique les figurines absentes">${esc(d.missing_minifigs)}</textarea></label>
-      <div class="collector-actions wide"><button class="btn btn-secondary" type="submit">Enregistrer l’état</button><span class="collector-status"></span></div>
+      <div class="collector-actions wide"><button class="btn btn-secondary" type="submit">Enregistrer</button><span class="collector-status"></span></div>
     </form>
-    <h3>Photos</h3><div class="collector-photos" id="collector-photo-list"><p class="muted">Chargement des photos…</p></div>
-    <form class="collector-form" id="collector-photo-form" data-write>
-      <label class="field wide">Ajouter une photo personnelle<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label>
-      <label class="field wide">Légende<input name="caption" maxlength="200" placeholder="Ex. Montage exposé dans le salon"></label>
-      <div class="collector-actions wide"><button class="btn btn-secondary" type="submit">Importer la photo</button><span class="collector-status"></span></div>
-    </form>
-    <h3>Ajouter un achat</h3>
-    <form class="collector-form" id="collector-purchase-form" data-write>
+    <h3>Photos</h3>
+    <div class="collector-photos mine-photos" id="collector-photo-list"><p class="muted">Chargement…</p></div>
+    <form id="collector-photo-form" class="mine-photo-form" data-write><label class="mine-add"><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" hidden>＋ Ajouter une photo</label><span class="collector-status"></span></form>
+    <h3>Achats</h3>
+    <div class="mine-purchases">${purchases.length?purchases.map(x=>`<div class="mine-row"><span>${esc(x.value.store||'Achat')} · ${esc(x.value.date||'')}</span><b>${eur(M.purchaseTotal(x.value))}</b></div>`).join(''):'<p class="muted">Aucun achat enregistré pour ce set.</p>'}</div>
+    <button type="button" class="mine-add" id="mine-purchase-toggle" data-write>＋ Ajouter un achat</button>
+    <form class="collector-form mine-form" id="collector-purchase-form" hidden>
       <label class="field">Magasin<input name="store" maxlength="200" placeholder="LEGO Store, Amazon…"></label>
       <label class="field">Date<input type="date" name="date" value="${esc(item.purchase_date||new Date().toISOString().slice(0,10))}"></label>
+      <label class="field">Prix (€)<input type="number" name="unit_price" min="0" step="0.01" inputmode="decimal" value="${item.price_paid??''}"></label>
       <label class="field">Quantité<input type="number" name="quantity" min="1" value="1" required></label>
-      <label class="field">Prix unitaire (€)<input type="number" name="unit_price" min="0" step="0.01" value="${item.price_paid??''}"></label>
-      <label class="field">Livraison (€)<input type="number" name="shipping" min="0" step="0.01" value="0"></label>
-      <label class="field wide">Notes<textarea name="notes" rows="2"></textarea></label>
-      <div class="collector-actions wide"><button class="btn btn-secondary" type="submit">Ajouter à l’historique</button><span class="collector-status"></span></div>
+      <input type="hidden" name="shipping" value="0"><input type="hidden" name="notes" value="">
+      <div class="collector-actions wide"><button class="btn btn-secondary" type="submit">Ajouter</button><span class="collector-status"></span></div>
     </form>
   </section>`;
 }
 async function renderPhotos(item){
   const el=document.getElementById('collector-photo-list');if(!el)return;
   const d=M.details(doc('set',item.id));
-  if(!d.photos.length){el.innerHTML='<p class="muted">Aucune photo personnelle.</p>';return;}
+  if(!d.photos.length){el.innerHTML='';return;}
   const rendered=[];
   for(const photo of d.photos){
-    try{rendered.push(`<figure data-photo="${esc(photo.id)}"><img src="${esc(await photoURL(photo))}" alt="${esc(photo.caption||item.name)}"><figcaption>${esc(photo.caption||'Photo personnelle')}</figcaption><button type="button" class="btn btn-danger-outline collector-photo-delete" data-write>Supprimer</button></figure>`);}catch{rendered.push('<figure><div class="showcase-empty">Photo indisponible</div></figure>');}
+    try{rendered.push(`<figure data-photo="${esc(photo.id)}"><img src="${esc(await photoURL(photo))}" alt="${esc(photo.caption||item.name)}"><button type="button" class="collector-photo-delete" data-write aria-label="Supprimer la photo">✕</button></figure>`);}catch{rendered.push('<figure><div class="showcase-empty">Photo indisponible</div></figure>');}
   }
   el.innerHTML=rendered.join('');
   el.querySelectorAll('.collector-photo-delete').forEach(button=>button.addEventListener('click',async()=>{
@@ -92,16 +95,28 @@ async function renderPhotos(item){
   }));
 }
 function bindDetailPanel(item){
+  const panel=document.getElementById('collector-set-details');if(!panel)return;
   const form=document.getElementById('collector-detail-form'),photoForm=document.getElementById('collector-photo-form'),purchaseForm=document.getElementById('collector-purchase-form');
-  if(!form)return;
+  // Boîte / Notice : enregistrés dès qu'on touche Oui ou Non (un second toucher efface la réponse).
+  panel.querySelectorAll('.mine-seg').forEach(group=>group.querySelectorAll('button').forEach(button=>button.addEventListener('click',async()=>{
+    const on=button.getAttribute('aria-pressed')!=='true';
+    group.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(on&&b===button)));
+    const value=on?button.dataset.v==='yes':null;
+    try{await saveDocument('set',item.id,{...doc('set',item.id),[group.dataset.field]:value});}catch(error){showToast(migrationHint(error));}
+  })));
+  document.getElementById('mine-missing-toggle').addEventListener('click',()=>{form.hidden=!form.hidden;});
+  document.getElementById('mine-purchase-toggle').addEventListener('click',()=>{purchaseForm.hidden=!purchaseForm.hidden;});
   form.addEventListener('submit',async event=>{event.preventDefault();const status=form.querySelector('.collector-status'),fd=new FormData(form);
-    try{await saveDocument('set',item.id,{...doc('set',item.id),box_present:fd.get('box_present')==='yes'?true:fd.get('box_present')==='no'?false:null,manual_present:fd.get('manual_present')==='yes'?true:fd.get('manual_present')==='no'?false:null,missing_parts:fd.get('missing_parts'),missing_minifigs:fd.get('missing_minifigs')});message(status,'État enregistré.');}catch(error){message(status,migrationHint(error),true);}
+    try{await saveDocument('set',item.id,{...doc('set',item.id),missing_parts:fd.get('missing_parts'),missing_minifigs:fd.get('missing_minifigs')});message(status,'Enregistré.');
+      const parts=[fd.get('missing_parts')&&`Pièces : ${fd.get('missing_parts')}`,fd.get('missing_minifigs')&&`Figurines : ${fd.get('missing_minifigs')}`].filter(Boolean);
+      document.getElementById('mine-missing-toggle').textContent=parts.length?parts.join(' · '):'Rien de manquant';form.hidden=true;}catch(error){message(status,migrationHint(error),true);}
   });
-  photoForm.addEventListener('submit',async event=>{event.preventDefault();const status=photoForm.querySelector('.collector-status'),button=photoForm.querySelector('button'),fd=new FormData(photoForm),file=fd.get('photo');button.disabled=true;
-    try{const blob=await resizePhoto(file),id=uuid(),path=`${currentUser.id}/${item.id}/${id}.jpg`;const {error}=await sb.storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',upsert:false});if(error)throw error;const current=M.details(doc('set',item.id));current.photos.push({id,path,caption:String(fd.get('caption')||'')});try{await saveDocument('set',item.id,current);}catch(error){await sb.storage.from(BUCKET).remove([path]);throw error;}photoForm.reset();message(status,'Photo ajoutée.');await renderPhotos(item);}catch(error){message(status,migrationHint(error),true);}finally{button.disabled=false;}
+  photoForm.querySelector('input[type=file]').addEventListener('change',async event=>{const status=photoForm.querySelector('.collector-status'),file=event.target.files[0];if(!file)return;
+    try{status.textContent='Envoi…';const blob=await resizePhoto(file),id=uuid(),path=`${currentUser.id}/${item.id}/${id}.jpg`;const {error}=await sb.storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg',upsert:false});if(error)throw error;const current=M.details(doc('set',item.id));current.photos.push({id,path,caption:''});try{await saveDocument('set',item.id,current);}catch(error){await sb.storage.from(BUCKET).remove([path]);throw error;}status.textContent='';event.target.value='';await renderPhotos(item);}catch(error){message(status,migrationHint(error),true);}
   });
   purchaseForm.addEventListener('submit',async event=>{event.preventDefault();const status=purchaseForm.querySelector('.collector-status'),fd=new FormData(purchaseForm);
-    try{const value=M.purchase({set_id:String(item.id),set_num:item.set_num,name:item.name,store:fd.get('store'),date:fd.get('date'),quantity:fd.get('quantity'),unit_price:fd.get('unit_price'),shipping:fd.get('shipping'),notes:fd.get('notes')});await saveDocument('purchase',uuid(),value);message(status,`Achat ajouté : ${eur(M.purchaseTotal(value))}.`);purchaseForm.reset();renderPurchaseHistory();}catch(error){message(status,migrationHint(error),true);}
+    try{const value=M.purchase({set_id:String(item.id),set_num:item.set_num,name:item.name,store:fd.get('store'),date:fd.get('date'),quantity:fd.get('quantity'),unit_price:fd.get('unit_price'),shipping:fd.get('shipping'),notes:fd.get('notes')});await saveDocument('purchase',uuid(),value);message(status,`Achat ajouté : ${eur(M.purchaseTotal(value))}.`);purchaseForm.reset();purchaseForm.hidden=true;renderPurchaseHistory();
+      const list=panel.querySelector('.mine-purchases');list.querySelector('p.muted')?.remove();list.insertAdjacentHTML('afterbegin',`<div class="mine-row"><span>${esc(value.store||'Achat')} · ${esc(value.date||'')}</span><b>${eur(M.purchaseTotal(value))}</b></div>`);}catch(error){message(status,migrationHint(error),true);}
   });
   renderPhotos(item);
 }

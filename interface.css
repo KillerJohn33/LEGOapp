@@ -767,3 +767,28 @@ html[data-theme="dark"] .recap-img{background:#fff}
 .recap-text strong{font-size:14px;line-height:1.25}
 .recap-text span{font-size:12px;color:var(--muted)}
 @media(max-width:799px){.stats-strip b{font-size:17px}.recap-list{grid-template-columns:1fr 1fr}}
+
+/* « Mon exemplaire » compact */
+.sheet .mine{gap:0}
+.mine-row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:50px;border-bottom:1px solid var(--border);font-size:14.5px}
+.mine-row>span{color:var(--muted);flex:none}
+.mine-row b{font-weight:600}
+.mine-seg{display:flex;gap:4px;padding:3px;border-radius:12px;background:var(--surface-strong)}
+.mine-seg button{min-width:56px;height:34px;border:0;border-radius:9px;background:none;font:inherit;font-size:13.5px;font-weight:700;color:var(--muted);cursor:pointer}
+.mine-seg button[aria-pressed="true"]{background:var(--surface);color:var(--body-fg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.mine-seg button[data-v="yes"][aria-pressed="true"]{background:var(--green);color:#fff}
+.mine-seg button[data-v="no"][aria-pressed="true"]{background:var(--red);color:#fff}
+.mine-link{min-width:0;padding:0;border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--body-fg);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:underline;text-decoration-color:var(--yellow-strong);text-underline-offset:3px;cursor:pointer}
+.mine-form{margin:12px 0 4px}
+.sheet .mine h3{margin:22px 0 10px}
+.mine-photos{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.mine-photos:empty{display:none}
+.mine-photos figure{position:relative}
+.sheet .mine-photos img{height:96px;border-radius:14px}
+.mine-photos .collector-photo-delete{position:absolute;top:6px;right:6px;width:26px;height:26px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:12px;cursor:pointer}
+.mine-photo-form{display:flex;align-items:center;gap:10px;margin-top:8px}
+.mine-add{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 14px;border-radius:12px;border:1.5px dashed var(--border);background:none;color:var(--body-fg);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.mine-purchases .mine-row:last-child{border-bottom:0}
+.mine-purchases p{margin:0 0 8px;font-size:13px}
+#mine-purchase-toggle{margin-top:8px}
+.sheet .mine .mine-add{align-self:flex-start}
