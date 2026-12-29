@@ -567,7 +567,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
   @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
 </style>
-<link rel="stylesheet" href="interface.css?v=34">
+<link rel="stylesheet" href="interface.css?v=35">
 <link rel="stylesheet" href="collector.css?v=1">
 </head>
 <body>
@@ -721,7 +721,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
     <!-- ===================== STATS ===================== -->
     <section class="view" id="view-stats" hidden>
-      <div class="page-header">
+      <div class="page-header g-band g-solo">
         <div>
           <h2>Stats</h2>
           <p class="muted">Toutes les statistiques de ta collection LEGO.</p>
@@ -732,7 +732,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
     <!-- ===================== ADD SET ===================== -->
     <section class="view" id="view-add" hidden>
-      <div class="page-header">
+      <div class="page-header g-band g-solo">
         <div>
           <h2>Ajouter un set</h2>
           <p class="muted">Recherche par numéro (ex: 75192) ou par nom via Rebrickable.</p>
@@ -749,17 +749,14 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
     <!-- ===================== MINIFIGS ===================== -->
     <section class="view" id="view-minifigs" hidden>
-      <div class="page-header">
+      <div class="page-header g-band g-solo">
         <div>
-          <h2>Minifigs</h2>
+          <h2>Figurines</h2>
           <p class="muted" id="minifigs-count"></p>
         </div>
-        <div class="view-switcher" id="minifigs-view-switcher">
-          <button type="button" data-mode="grid" class="active">Grille</button>
-          <button type="button" data-mode="list">Liste</button>
-        </div>
       </div>
-      <div class="panel">
+      <div id="minifig-stats"></div>
+      <div class="panel fig-add-panel">
         <form class="search-row" id="minifig-search-form">
           <input type="text" id="minifig-search-input" placeholder="Rechercher une minifig (ex: Batman)...">
           <button type="submit" class="btn btn-secondary">Rechercher</button>
@@ -775,12 +772,21 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
           <div id="minifig-by-num-result"></div>
         </div>
       </div>
-      <div id="minifigs-content"><p class="muted">Chargement...</p></div>
+            <label class="studio-search fig-filter">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="minifig-filter" placeholder="Rechercher dans mes figurines" aria-label="Rechercher dans mes figurines">
+      </label>
+      <div class="studio-chips fig-chips" id="minifig-chips" role="group" aria-label="Affichage">
+        <button type="button" data-chip="all" aria-pressed="true">Toutes</button>
+        <button type="button" data-chip="set" aria-pressed="false">Par set</button>
+        <button type="button" data-chip="loose" aria-pressed="false">Hors set</button>
+      </div>
+<div id="minifigs-content"><p class="muted">Chargement...</p></div>
     </section>
 
     <!-- ===================== WISHLIST ===================== -->
     <section class="view" id="view-wishlist" hidden>
-      <div class="page-header">
+      <div class="page-header g-band g-solo">
         <div>
           <h2>Liste de souhaits</h2>
           <p class="muted">Les sets que tu prévois d'acheter.</p>
@@ -804,7 +810,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
     <!-- ===================== OPTIONS ===================== -->
     <section class="view" id="view-options" hidden>
-      <div class="page-header">
+      <div class="page-header g-band g-solo">
         <div>
           <h2>Options</h2>
           <p class="muted">Réglages de l'application.</p>
@@ -954,7 +960,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
     </section>
 
     <section class="view" id="view-showcase" hidden>
-      <div class="page-header">
+      <div class="page-header g-band g-solo">
         <div><h2>Mode vitrine</h2><p class="muted">Ta collection en grand, sans commandes de modification.</p></div>
         <button type="button" class="btn btn-outline" data-goto="collection">Retour à la collection</button>
       </div>
@@ -1623,6 +1629,7 @@ function stopScrollAndGoTop() {
 }
 
 function showView(name) {
+  requestAnimationFrame(() => window.dispatchEvent(new Event("scroll")));
   stopScrollAndGoTop();
   views.forEach((v) => {
     document.getElementById(`view-${v}`).hidden = v !== name;
@@ -2562,6 +2569,48 @@ const bindSheetSwipe = () => {
   panel.addEventListener("touchcancel", end);
 };
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindSheetSwipe); else bindSheetSwipe();
+
+/* Défilement : sous la barre de statut, un bandeau compact de la même couleur prend le relais
+   quand l'en-tête défile (pages : jaune avec le titre de la page ; fiches : couleur du set avec son nom).
+   Ainsi le contenu ne passe jamais directement sous la barre de statut, sans démarcation grise. */
+const bindScrollCaps = () => {
+  const cap = document.createElement("div");
+  cap.className = "top-cap"; cap.setAttribute("aria-hidden", "true");
+  cap.innerHTML = "<span></span>";
+  document.body.append(cap);
+  let ticking = false;
+  const onPage = () => {
+    ticking = false;
+    const view = document.querySelector(".view:not([hidden])");
+    const head = view && view.querySelector(".page-header h2, .g-brand span");
+    cap.firstChild.textContent = head ? head.textContent.trim() : "";
+    document.documentElement.classList.toggle("is-scrolled", window.scrollY > 24);
+  };
+  window.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onPage); } }, { passive: true });
+  onPage();
+  const panel = document.getElementById("set-modal-panel");
+  if (!panel) return;
+  let sTick = false;
+  const onSheet = () => {
+    sTick = false;
+    const sheet = panel.querySelector(".sheet");
+    if (!sheet) return;
+    let sc = sheet.querySelector(".sheet-cap");
+    if (!sc) {
+      sc = document.createElement("div");
+      sc.className = "sheet-cap"; sc.setAttribute("aria-hidden", "true");
+      sc.innerHTML = `<div><span></span></div>`;
+      sc.querySelector("span").textContent = sheet.querySelector(".sheet-hero h2")?.textContent.trim() || "";
+      sheet.prepend(sc);
+    }
+    const y = panel.scrollTop;
+    const title = sheet.querySelector(".sheet-hero h2");
+    sheet.classList.toggle("is-scrolled", y > 6);
+    sheet.classList.toggle("show-cap-title", !!title && y > title.offsetTop + title.offsetHeight - 70);
+  };
+  panel.addEventListener("scroll", () => { if (!sTick) { sTick = true; requestAnimationFrame(onSheet); } }, { passive: true });
+};
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindScrollCaps); else bindScrollCaps();
 document.addEventListener("click", (e) => {
   if (e.target && e.target.id === "set-modal-overlay") closeSetModal();
 });
@@ -2713,18 +2762,18 @@ async function openSetDetail(item) {
       </header>
 
       <div class="sheet-facts">
-        <div><small>Pièces</small><b>${item.num_parts != null ? Number(item.num_parts).toLocaleString("fr-FR") : "—"}</b></div>
-        <div><small>Minifigs</small><b id="set-sheet-figcount">…</b></div>
-        <div><small>Année</small><b>${item.year || "—"}</b></div>
+        <div><small>pièces</small><b>${item.num_parts != null ? Number(item.num_parts).toLocaleString("fr-FR") : "—"}</b></div>
+        <div><small>figurines</small><b id="set-sheet-figcount">…</b></div>
+        <div><small>année</small><b>${item.year || "—"}</b></div>
       </div>
       <div class="sheet-vals">
-        <div><small>Payé</small><b>${paid != null ? eur(paid) : "—"}</b></div>
-        <div><small>Valeur estimée</small><b>${value != null ? eur(value) : "—"}${delta != null ? ` <em class="${delta >= 0 ? "up" : "down"}">${delta >= 0 ? "+" : ""}${delta} %</em>` : ""}</b></div>
+        <div><small>payé</small><b>${paid != null ? eur(paid) : "—"}</b></div>
+        <div><small>valeur</small><b>${value != null ? eur(value) : "—"}${delta != null ? ` <em class="${delta >= 0 ? "up" : "down"}">${delta >= 0 ? "+" : ""}${delta} %</em>` : ""}</b></div>
       </div>
 
       <nav class="sheet-tabs" role="tablist">
         <button type="button" role="tab" data-tab="infos" class="is-active">Infos</button>
-        <button type="button" role="tab" data-tab="figs">Minifigs</button>
+        <button type="button" role="tab" data-tab="figs">Figurines</button>
         <button type="button" role="tab" data-tab="perso">Mon exemplaire</button>
       </nav>
 
@@ -2834,7 +2883,41 @@ async function openSetDetail(item) {
   if (error) {
     figsEl.innerHTML = `<p class="error-text">${escapeHtml(error.message)}</p>`;
   } else if (!figs || figs.length === 0) {
-    figsEl.innerHTML = `<p class="muted sheet-empty">Aucune minifig enregistrée pour ce set.</p>`;
+    // Rien de lié à ce set : on demande à Rebrickable si le set contient des minifigs
+    // (cas d'un set ajouté sans cocher l'option, ou fiché trop tôt chez Rebrickable).
+    figsEl.innerHTML = `<p class="muted sheet-empty">Recherche des minifigs du set…</p>`;
+    let found = [];
+    try { found = (await getSetMinifigs(item.set_num)).results || []; } catch { found = []; }
+    if (!figsEl.isConnected) return;
+    if (!found.length) {
+      figsEl.innerHTML = `<p class="muted sheet-empty">Ce set ne contient pas de minifig.</p>`;
+      if (countEl) countEl.textContent = "0";
+      return;
+    }
+    const total = found.reduce((n, m) => n + (m.quantity || 1), 0);
+    if (countEl) countEl.textContent = String(total);
+    figsEl.innerHTML = `
+      <div class="fig-missing">
+        <p><b>${total} minifig${total > 1 ? "s" : ""} dans ce set</b><br><span class="muted">Pas encore dans ta liste de minifigs.</span></p>
+        <button type="button" class="btn btn-primary" id="set-figs-import">Ajouter à mes minifigs</button>
+      </div>
+      <div class="modal-fig-grid">${found.map((m) => `
+        <div class="mfig">
+          <img loading="lazy" decoding="async" src="${escapeHtml(m.set_img_url || "")}" alt="">
+          <span>${escapeHtml(m.set_name || m.name || m.set_num)}</span>
+        </div>`).join("")}</div>`;
+    document.getElementById("set-figs-import").addEventListener("click", async (e) => {
+      e.currentTarget.disabled = true;
+      const rows = found.map((m) => ({
+        user_id: currentUser.id, fig_num: m.set_num, name: m.set_name || m.name || m.set_num,
+        img_url: m.set_img_url, quantity: m.quantity || 1, owned_set_id: item.id, condition: item.condition || "neuf",
+      }));
+      const { data: added, error: insErr } = await sb.from("minifigs").insert(rows).select();
+      if (insErr) { e.currentTarget.disabled = false; showToast(`Impossible d'ajouter : ${insErr.message}`); return; }
+      allMinifigs = [...(added || []), ...allMinifigs];
+      showToast(`${rows.length} minifig${rows.length > 1 ? "s" : ""} ajoutée${rows.length > 1 ? "s" : ""}.`);
+      figsEl.querySelector(".fig-missing")?.remove();
+    });
   } else {
     figsEl.innerHTML = `<div class="modal-fig-grid">${figs.map((f) => `
       <div class="mfig">
@@ -3644,7 +3727,6 @@ async function loadMinifigs() {
   const { data, error } = await sb.from("minifigs").select("*").order("created_at", { ascending: false });
   if (error) { el.innerHTML = `<p class="error-text">${escapeHtml(error.message)}</p>`; return; }
   allMinifigs = data || [];
-  document.getElementById("minifigs-count").textContent = `${allMinifigs.length} minifig(s) enregistrée(s).`;
   renderMinifigs();
 }
 
@@ -3670,64 +3752,151 @@ function removeMinifig(id) {
   );
 }
 
+/* Figurines : nom principal + précision (Rebrickable met la variante après une virgule ou un tiret). */
+function splitFigName(name) {
+  const n = String(name || "").trim();
+  const m = n.match(/^(.+?)(?:\s+-\s+|,\s+)(.+)$/);
+  return m ? [m[1].trim(), m[2].trim()] : [n, ""];
+}
+let minifigSetMap = {};
+let minifigChip = "all";
+async function ensureMinifigSets() {
+  const ids = [...new Set(allMinifigs.map((m) => m.owned_set_id).filter(Boolean))];
+  if (!ids.length || ids.every((id) => minifigSetMap[id])) return;
+  if (allSets.length) allSets.forEach((st) => { minifigSetMap[st.id] = st; });
+  if (ids.every((id) => minifigSetMap[id])) return;
+  const { data } = await sb.from("owned_sets").select("id,name,set_num,img_url,theme_name,condition,build_status,year,num_parts,quantity,price_paid,current_value,notes,created_at,built_at").in("id", ids);
+  (data || []).forEach((st) => { minifigSetMap[st.id] = st; });
+}
+
 function openMinifigDetail(item) {
   const overlay = document.getElementById("set-modal-overlay");
   const panel = document.getElementById("set-modal-panel");
+  overlay.classList.remove("is-closing");
+  panel.style.transform = "";
   overlay.hidden = false;
+  overlay.classList.add("is-sheet");
+  const [main, variant] = splitFigName(item.name);
+  const set = item.owned_set_id ? minifigSetMap[item.owned_set_id] : null;
+  const img = item.img_url || "";
   panel.innerHTML = `
-    <button type="button" class="modal-close" id="set-modal-close" aria-label="Fermer">✕</button>
-    <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;">
-      <img src="${escapeHtml(item.img_url || "")}" alt="" style="width:150px;height:150px;object-fit:contain;background:#fff;border:1px solid var(--border);border-radius:14px;padding:8px;flex-shrink:0;">
-      <div style="flex:1;min-width:200px;">
-        ${item.fig_num ? `<span class="ref">${escapeHtml(item.fig_num)}</span>` : ""}
-        <h2 style="font-size:20px;color:var(--body-fg);margin:2px 0 6px;">${escapeHtml(item.name)}</h2>
-        <div class="detail-row">
-          <span>Qté : <strong>${item.quantity}</strong></span>
-          <span>État : <strong>${escapeHtml(item.condition)}</strong></span>
-          ${item.price_paid != null ? `<span>Payé : <strong>${eur(item.price_paid)}</strong></span>` : ""}
-        </div>
-        <div class="card-actions" style="margin-top:14px;">
-          <button type="button" class="btn btn-danger-outline" id="minifig-modal-delete-btn">Retirer</button>
-        </div>
+    <article class="sheet fig-sheet">
+      <div class="sheet-tint" aria-hidden="true"></div>
+      <div class="sheet-acts">
+        <span></span>
+        <button type="button" class="sheet-act sheet-close" id="set-modal-close" aria-label="Fermer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
       </div>
-    </div>
-  `;
+      <header class="sheet-hero">
+        <div class="sheet-img">${img ? `<img src="${escapeHtml(img)}" alt="">` : `<span>Pas d'image</span>`}</div>
+        <div class="sheet-ht">
+          <p class="sheet-sub">${escapeHtml(item.fig_num || "")}</p>
+          <h2>${escapeHtml(main)}</h2>
+          ${variant ? `<p class="fig-variant">${escapeHtml(variant)}</p>` : ""}
+        </div>
+      </header>
+      <div class="pill-stats wish-pill">
+        <div class="c-red"><b>${item.quantity || 1}</b><small>exemplaire${(item.quantity || 1) > 1 ? "s" : ""}</small></div>
+        <div class="c-blue"><b>${escapeHtml(item.condition === "occasion" ? "Occasion" : "Neuve")}</b><small>état</small></div>
+        <div class="c-green"><b>${item.price_paid != null ? eur(item.price_paid) : "—"}</b><small>payé</small></div>
+      </div>
+      <div class="sheet-body">
+        ${set ? `
+        <h3 class="wish-h">Vient du set</h3>
+        <button type="button" class="fig-from-set" id="fig-open-set">
+          ${set.img_url ? `<img src="${escapeHtml(set.img_url)}" alt="">` : ""}
+          <span><b>${escapeHtml(set.name)}</b><small>${escapeHtml(String(set.set_num).replace(/-1$/, ""))}${set.theme_name ? ` · ${escapeHtml(set.theme_name)}` : ""}</small></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>` : ""}
+        <div class="sheet-links">
+          ${item.fig_num ? `<a href="https://rebrickable.com/minifigs/${encodeURIComponent(item.fig_num)}/" target="_blank" rel="noopener noreferrer">Rebrickable ↗</a>` : ""}
+          <a href="https://www.bricklink.com/v2/search.page?q=${encodeURIComponent(main)}" target="_blank" rel="noopener noreferrer">BrickLink ↗</a>
+        </div>
+        <button type="button" class="sheet-danger" id="minifig-modal-delete-btn">Retirer de mes figurines</button>
+      </div>
+    </article>`;
+  const sheet = panel.querySelector(".sheet");
+  applySheetTint(sheet, sheetTintCache[img] || (set ? sheetTintCache[set.img_url] : null) || sheetTintFor(set || { set_num: item.fig_num }));
+  sheet.style.setProperty("--top-h", `${sheet.querySelector(".wish-pill").offsetTop + 40}px`);
+  if (img) sampleSheetTint(sheet, img);
+  panel.scrollTop = 0;
   document.getElementById("set-modal-close").addEventListener("click", closeSetModal);
+  document.getElementById("fig-open-set")?.addEventListener("click", () => openSetDetail(allSets.find((st) => st.id === set.id) || set));
   document.getElementById("minifig-modal-delete-btn").addEventListener("click", () => {
     closeSetModal();
     removeMinifig(item.id);
   });
 }
 
-function renderMinifigs() {
+function figCard(m) {
+  const [main, variant] = splitFigName(m.name);
+  return `
+    <button type="button" class="fig-card" data-id="${m.id}">
+      <span class="fig-art">${m.img_url ? `<img loading="lazy" decoding="async" src="${escapeHtml(m.img_url)}" alt="">` : ""}${(m.quantity || 1) > 1 ? `<em>×${m.quantity}</em>` : ""}</span>
+      <span class="fig-name">${escapeHtml(main)}</span>
+      ${variant ? `<span class="fig-var">${escapeHtml(variant)}</span>` : ""}
+    </button>`;
+}
+
+async function renderMinifigs() {
   const el = document.getElementById("minifigs-content");
+  const total = allMinifigs.reduce((n, m) => n + (m.quantity || 1), 0);
+  document.getElementById("minifigs-count").textContent = total ? `${total} figurine${total > 1 ? "s" : ""}` : "";
   if (allMinifigs.length === 0) {
-    el.innerHTML = `<div class="empty-state"><h3>Aucune minifig enregistrée</h3><p>Ajoute des minifigs en recherchant ci-dessus, ou en cochant l'option lors de l'ajout d'un set.</p></div>`;
+    document.getElementById("minifig-stats").innerHTML = "";
+    el.innerHTML = `<div class="empty-state"><h3>Aucune figurine</h3><p>Touche « Ajouter » pour en rechercher une, ou ajoute un set avec ses figurines.</p></div>`;
     return;
   }
-  el.innerHTML = `<div class="cards-${minifigsViewMode}">${allMinifigs.map((m) => `
-    <div class="card" data-id="${m.id}">
-      <div class="card-img">${m.img_url ? `<img loading="lazy" decoding="async" src="${escapeHtml(m.img_url)}" alt="${escapeHtml(m.name)}">` : `<span class="muted" style="font-size:13px;">Pas d'image</span>`}</div>
-      <div class="card-body">
-        ${m.fig_num ? `<span class="ref">${escapeHtml(m.fig_num)}</span>` : ""}
-        <h3 style="font-size:15px;">${escapeHtml(m.name)}</h3>
-        <div class="meta-row"><span>Qté : ${m.quantity}</span><span>${escapeHtml(m.condition)}</span></div>
-        ${m.price_paid != null ? `<span class="card-notes" style="font-size:13px;">Payé : ${eur(m.price_paid)}</span>` : ""}
-        <div class="card-actions"><button class="btn btn-danger-outline btn-delete-fig">Retirer</button></div>
-      </div>
-    </div>`).join("")}</div>`;
-
-  el.querySelectorAll(".card").forEach((card) => {
-    const id = card.dataset.id;
-    card.querySelector(".card-img").addEventListener("click", () => {
-      const item = allMinifigs.find((m) => m.id === id);
+  await ensureMinifigSets();
+  const unique = new Set(allMinifigs.map((m) => m.fig_num || m.name)).size;
+  const fromSets = new Set(allMinifigs.map((m) => m.owned_set_id).filter(Boolean)).size;
+  document.getElementById("minifig-stats").innerHTML = `
+    <div class="pill-stats fig-pill">
+      <div class="c-red"><b>${total.toLocaleString("fr-FR")}</b><small>figurines</small></div>
+      <div class="c-blue"><b>${unique.toLocaleString("fr-FR")}</b><small>différentes</small></div>
+      <div class="c-green"><b>${fromSets.toLocaleString("fr-FR")}</b><small>sets</small></div>
+    </div>`;
+  const q = (document.getElementById("minifig-filter").value || "").trim().toLowerCase();
+  let list = allMinifigs.filter((m) => !q || `${m.name} ${m.fig_num} ${minifigSetMap[m.owned_set_id]?.name || ""}`.toLowerCase().includes(q));
+  if (minifigChip === "loose") list = list.filter((m) => !m.owned_set_id);
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><h3>Aucune figurine trouvée</h3><p>Essaie un autre nom ou un autre filtre.</p></div>`;
+  } else if (minifigChip === "set") {
+    const groups = new Map();
+    list.forEach((m) => { const k = m.owned_set_id || ""; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); });
+    const keys = [...groups.keys()].sort((x, y) => (x ? 0 : 1) - (y ? 0 : 1) || String(minifigSetMap[x]?.name || "").localeCompare(String(minifigSetMap[y]?.name || ""), "fr"));
+    el.innerHTML = keys.map((k) => {
+      const st = minifigSetMap[k];
+      const figs = groups.get(k);
+      return `<section class="fig-group">
+        <header>${st?.img_url ? `<img src="${escapeHtml(st.img_url)}" alt="" loading="lazy">` : ""}<span><b>${escapeHtml(st ? st.name : "Hors set")}</b><small>${st ? escapeHtml(String(st.set_num).replace(/-1$/, "")) + " · " : ""}${figs.length} figurine${figs.length > 1 ? "s" : ""}</small></span></header>
+        <div class="fig-grid">${figs.map(figCard).join("")}</div>
+      </section>`;
+    }).join("");
+  } else {
+    el.innerHTML = `<div class="fig-grid">${list.map(figCard).join("")}</div>`;
+  }
+  el.querySelectorAll(".fig-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      const item = allMinifigs.find((m) => String(m.id) === card.dataset.id);
       if (item) openMinifigDetail(item);
     });
   });
-  el.querySelectorAll(".btn-delete-fig").forEach((btn) => {
-    btn.addEventListener("click", () => removeMinifig(btn.closest(".card").dataset.id));
-  });
 }
+
+let minifigFilterTimer = null;
+document.getElementById("minifig-filter").addEventListener("input", () => {
+  clearTimeout(minifigFilterTimer);
+  minifigFilterTimer = setTimeout(renderMinifigs, 120);
+});
+document.querySelectorAll("#minifig-chips button").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    minifigChip = btn.dataset.chip;
+    document.querySelectorAll("#minifig-chips button").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+    renderMinifigs();
+  });
+});
 
 document.getElementById("minifig-search-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -3756,7 +3925,6 @@ document.getElementById("minifig-search-form").addEventListener("submit", async 
       if (error) { showToast(`Impossible d'ajouter « ${name} » : ${error.message}`); return; }
       allMinifigs = [inserted, ...allMinifigs];
       renderMinifigs();
-      document.getElementById("minifigs-count").textContent = `${allMinifigs.length} minifig(s) enregistrée(s).`;
       el.innerHTML = "";
       document.getElementById("minifig-search-input").value = "";
       showToast(`« ${name} » ajoutée à tes minifigs.`);
