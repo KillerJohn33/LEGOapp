@@ -567,7 +567,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
   @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
 </style>
-<link rel="stylesheet" href="interface.css?v=20">
+<link rel="stylesheet" href="interface.css?v=21">
 <link rel="stylesheet" href="collector.css?v=1">
 </head>
 <body>
@@ -2309,7 +2309,17 @@ function removeSet(id) {
 }
 
 async function saveSetPatch(id, patch) {
-  const { error } = await sb.from("owned_sets").update(patch).eq("id", id);
+  // Retient la date de montage : passer de « en boîte » à « monté » la fixe, revenir en boîte l'efface.
+  const before = allSets.find((s) => s.id === id);
+  if (patch.build_status && before && (patch.build_status === "boite") !== (before.build_status === "boite")) {
+    patch = { ...patch, built_at: patch.build_status === "boite" ? null : new Date().toISOString() };
+  }
+  let { error } = await sb.from("owned_sets").update(patch).eq("id", id);
+  if (error && "built_at" in patch && /built_at/.test(error.message || "")) {
+    const { built_at, ...rest } = patch; // base pas encore migrée : on enregistre le reste
+    patch = rest;
+    ({ error } = await sb.from("owned_sets").update(patch).eq("id", id));
+  }
   if (!error) {
     allSets = allSets.map((s) => (s.id === id ? { ...s, ...patch } : s));
   }
@@ -2444,6 +2454,7 @@ function closeSetModal() {
   const overlay = document.getElementById("set-modal-overlay");
   overlay.hidden = true;
   overlay.classList.remove("is-sheet");
+  setStatusBarColor(APP_THEME_COLOR);
   document.getElementById("set-modal-panel").innerHTML = "";
 }
 document.addEventListener("click", (e) => {
@@ -2464,21 +2475,41 @@ function sheetTintFor(item) {
   for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return SHEET_TINTS[h % SHEET_TINTS.length];
 }
+// Barre de statut iOS (theme-color) : couleur de la fiche ouverte, jaune de l'app sinon.
+const APP_THEME_COLOR = "#FFD000";
+function setStatusBarColor(color) {
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", color));
+}
 function applySheetTint(sheet, rgb) {
   const [r, g, b] = rgb.split(",").map(Number);
   sheet.style.setProperty("--tint", rgb);
   sheet.classList.toggle("tint-light", r * 0.3 + g * 0.59 + b * 0.11 > 150);
+  if (sheet.isConnected) setStatusBarColor(`rgb(${rgb})`);
 }
-// Couleur dominante de l'image du set (si le serveur d'images l'autorise) ; sinon la couleur du thème reste.
+// Couleur principale déjà calculée pour une image (mémorisée sur l'appareil, pour ouvrir la fiche sans flash).
+const sheetTintCache = (() => { try { return JSON.parse(localStorage.getItem("briquotheque-set-colors") || "{}"); } catch (_) { return {}; } })();
+function rememberSheetTint(url, rgb) {
+  sheetTintCache[url] = rgb;
+  try { localStorage.setItem("briquotheque-set-colors", JSON.stringify(sheetTintCache)); } catch (_) {}
+}
+// Les images Rebrickable / Brickset passent par /api/set-image (même domaine que l'app) pour que
+// le navigateur puisse lire leurs pixels.
+function readableImageUrl(url) {
+  return /^https:\/\/(cdn\.rebrickable\.com|rebrickable\.com|images\.brickset\.com)\//.test(url || "")
+    ? `/api/set-image?u=${encodeURIComponent(url)}` : url;
+}
+// Couleur principale du set : la teinte qui occupe le plus de place sur la photo (hors fond blanc,
+// noirs et gris peu colorés), assombrie juste assez pour que les textes blancs restent lisibles.
 function sampleSheetTint(sheet, url) {
   if (!url) return;
+  if (sheetTintCache[url]) { applySheetTint(sheet, sheetTintCache[url]); return; }
   const img = new Image();
   img.crossOrigin = "anonymous";
   img.onload = () => {
     try {
-      const cv = document.createElement("canvas"); cv.width = 24; cv.height = 18;
-      const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(img, 0, 0, 24, 18);
-      const d = cx.getImageData(0, 0, 24, 18).data;
+      const cv = document.createElement("canvas"); cv.width = 48; cv.height = 36;
+      const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(img, 0, 0, 48, 36);
+      const d = cx.getImageData(0, 0, 48, 36).data;
       let best = null, bestScore = 0;
       const buckets = new Map();
       for (let i = 0; i < d.length; i += 4) {
@@ -2492,17 +2523,18 @@ function sampleSheetTint(sheet, url) {
       for (const [, e] of buckets) {
         const c = [e[0] / e[3], e[1] / e[3], e[2] / e[3]];
         const sat = (Math.max(...c) - Math.min(...c)) / Math.max(...c, 1);
-        const score = e[3] * (0.25 + sat);
+        const score = e[3] * (0.12 + sat * sat * 1.6);
         if (score > bestScore) { bestScore = score; best = c; }
       }
-      if (best && sheet.isConnected) {
-        // Assombrie juste assez pour que les textes blancs restent lisibles.
-        const k = Math.min(1, 150 / Math.max(...best, 1));
-        applySheetTint(sheet, best.map((v) => Math.round(v * k)).join(","));
+      if (best) {
+        const k = Math.min(1, 165 / Math.max(...best, 1));
+        const rgb = best.map((v) => Math.round(v * k)).join(",");
+        rememberSheetTint(url, rgb);
+        if (sheet.isConnected) applySheetTint(sheet, rgb);
       }
-    } catch (_) { /* image d'un autre site sans autorisation : on garde la couleur du thème */ }
+    } catch (_) { /* pixels illisibles : on garde la couleur du thème */ }
   };
-  img.src = url;
+  img.src = readableImageUrl(url);
 }
 
 
@@ -2520,6 +2552,7 @@ async function openSetDetail(item) {
   setModalPanel.innerHTML = `
     <article class="sheet">
       <div class="sheet-tint" aria-hidden="true"></div>
+      ${item.img_url ? `<div class="sheet-bg" aria-hidden="true" style="background-image:url('${escapeHtml(item.img_url).replace(/'/g, "%27")}')"></div>` : ""}
       <div class="sheet-acts">
         <button type="button" class="sheet-act" id="set-modal-edit-btn" aria-label="Modifier">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Modifier</span>
@@ -2609,7 +2642,11 @@ async function openSetDetail(item) {
     </article>`;
 
   const sheet = setModalPanel.querySelector(".sheet");
-  applySheetTint(sheet, sheetTintFor(item));
+  applySheetTint(sheet, sheetTintCache[item.img_url] || sheetTintFor(item));
+  // Le fondu de couleur s'arrête au niveau des onglets, quelle que soit la longueur du titre.
+  const fitTint = () => sheet.style.setProperty("--top-h", `${sheet.querySelector(".sheet-tabs").offsetTop + 8}px`);
+  fitTint();
+  sheet.querySelector(".sheet-img img")?.addEventListener("load", fitTint);
   sampleSheetTint(sheet, item.img_url);
   setModalPanel.scrollTop = 0;
 

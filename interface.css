@@ -499,10 +499,17 @@ html[data-theme="dark"] .release-tag.wished{color:#ff7a7e}
 }
 .sheet{--tint:242,189,0;--on-tint:255,255,255;position:relative;isolation:isolate;display:flow-root;min-height:100%;color:var(--body-fg)}
 .sheet.tint-light{--on-tint:28,27,25}
-.sheet-tint{position:absolute;left:0;right:0;top:0;height:420px;z-index:-1;pointer-events:none;
-  background:linear-gradient(180deg,rgb(var(--tint)) 0,rgb(var(--tint)) 38%,rgba(var(--tint),.55) 62%,rgba(var(--tint),0) 100%);
+.sheet-tint{position:absolute;left:0;right:0;top:0;height:var(--top-h,480px);z-index:-2;pointer-events:none;
+  background:linear-gradient(180deg,rgb(var(--tint)) 0,rgb(var(--tint)) 50%,var(--surface) 100%);
   transition:background .4s ease}
-html[data-theme="light"] .sheet-tint{opacity:.92}
+@supports (background:linear-gradient(in oklab,red,blue)){.sheet-tint{background:linear-gradient(180deg in oklab,rgb(var(--tint)) 0,rgb(var(--tint)) 50%,var(--surface) 100%)}}
+/* Photo du set en fond, agrandie et floutée, fondue vers le bas (comme les fiches de Ma Bluraythèque).
+   Le haut reste de la couleur pleine du set, raccord avec la barre de statut. */
+.sheet-bg{position:absolute;left:-10%;right:-10%;top:0;height:calc(var(--top-h,480px) * .85);z-index:-1;pointer-events:none;
+  background-size:cover;background-position:center 40%;filter:blur(22px) saturate(1.4);opacity:.5;mix-blend-mode:luminosity;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 52%,rgba(0,0,0,.45) 75%,transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 52%,rgba(0,0,0,.45) 75%,transparent 100%)}
+.sheet.tint-light .sheet-bg{opacity:.35}
 .sheet-acts{position:sticky;top:calc(12px + env(safe-area-inset-top,0px));z-index:5;display:flex;justify-content:space-between;align-items:flex-start;padding:0 14px;pointer-events:none;height:0;overflow:visible}
 .sheet-act{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;height:38px;min-width:38px;padding:0 13px;border:0;border-radius:999px;
   font:inherit;font-size:13px;font-weight:600;color:#fff;background:rgba(0,0,0,.34);
@@ -533,7 +540,7 @@ html[data-theme="light"] .sheet-tint{opacity:.92}
 .sheet-vals em{font-style:normal;font-family:var(--font-body);font-size:12px;font-weight:700;padding:2px 7px;border-radius:999px;vertical-align:2px}
 .sheet-vals em.up{background:#00a05a1f;color:#007a45}.sheet-vals em.down{background:#e3000b1a;color:var(--brick)}
 html[data-theme="dark"] .sheet-vals em.up{color:#5fd39a}
-.sheet-tabs{display:flex;gap:22px;margin-top:14px;padding:10px 20px 0;background:var(--surface);border-bottom:1px solid var(--border)}
+.sheet-tabs{display:flex;gap:22px;margin-top:14px;padding:10px 20px 0;background:transparent;border-bottom:1px solid var(--border)}
 .sheet-tabs button{position:relative;padding:10px 0 12px;border:0;background:none;font:inherit;font-size:14.5px;font-weight:700;color:var(--muted);cursor:pointer}
 .sheet-tabs button.is-active{color:var(--body-fg)}
 .sheet-tabs button.is-active::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--yellow)}
@@ -679,3 +686,4 @@ html[data-theme="dark"] .state-chip.built{color:#5fd39a}
 @media(max-width:359px){.dash-hero,.coll-hero{margin-left:-12px;margin-right:-12px}}
 html .coll-hero .view-switcher button.active{background:#fff;color:var(--ink)}
 @media(min-width:800px){.trophy{max-width:220px}}
+.sheet{overflow-x:clip}
