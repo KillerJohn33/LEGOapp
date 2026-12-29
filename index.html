@@ -567,7 +567,7 @@ document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault
 
   @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
 </style>
-<link rel="stylesheet" href="interface.css?v=32">
+<link rel="stylesheet" href="interface.css?v=33">
 <link rel="stylesheet" href="collector.css?v=1">
 </head>
 <body>
@@ -2530,7 +2530,12 @@ const bindSheetSwipe = () => {
     if (mode === null) {
       if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
       mode = mx > 0 && Math.abs(mx) > Math.abs(my) * 1.3 ? "swipe" : "off";
-      if (mode === "swipe") panel.classList.add("is-dragging");
+      if (mode === "swipe") {
+        panel.classList.add("is-dragging");
+        // Pendant le geste, on voit la page derrière la fiche, pas sa couleur.
+        overlay.dataset.tint = overlay.style.backgroundColor;
+        overlay.style.backgroundColor = "";
+      }
     }
     if (mode !== "swipe") return;
     dx = Math.max(0, mx);
@@ -2547,6 +2552,7 @@ const bindSheetSwipe = () => {
       panel.style.setProperty("--from-x", `${dx}px`);
       closeSetModal();
     } else {
+      overlay.style.backgroundColor = overlay.dataset.tint || "";
       panel.style.transition = "transform .2s ease";
       panel.style.transform = "";
       setTimeout(() => { panel.style.transition = ""; }, 220);
@@ -2581,9 +2587,23 @@ function appStatusColor() { return "#FFD000"; }
 // Règle de toujours : barre de statut iOS opaque (status-bar-style "default") teintée par un
 // theme-color jaune #FFD000 fixe. iOS ne suit pas les changements faits par le script (barre grise).
 function setStatusBarColor(color) {
-  // La bande fixe tout en haut (voir .ios-status-tint) donne sa couleur à la barre de statut d'iOS.
-  const strip = document.querySelector(".ios-status-tint");
-  if (strip) strip.style.background = color || "#FFD000";
+  // iOS teinte la barre de statut d'après l'élément fixe collé en haut de l'écran, et ne relit pas
+  // forcément une couleur modifiée : on remplace donc la bande (.ios-status-tint) par une neuve.
+  // Quand une fiche est ouverte, son calque (fixe, plein écran) prend aussi la couleur du set.
+  const c = color || "#FFD000";
+  const old = document.querySelector(".ios-status-tint");
+  const strip = document.createElement("div");
+  strip.className = "ios-status-tint";
+  strip.setAttribute("aria-hidden", "true");
+  strip.style.background = c;
+  if (old) old.replaceWith(strip); else document.body.prepend(strip);
+  const overlay = document.getElementById("set-modal-overlay");
+  if (!overlay) return;
+  if (c === "#FFD000") { overlay.style.backgroundColor = ""; return; }
+  // Après l'arrivée de la fiche, pour ne pas colorer tout l'écran pendant qu'elle glisse.
+  setTimeout(() => {
+    if (!overlay.hidden && !overlay.classList.contains("is-closing")) overlay.style.backgroundColor = c;
+  }, 260);
 }
 function applySheetTint(sheet, rgb) {
   const [r, g, b] = rgb.split(",").map(Number);
